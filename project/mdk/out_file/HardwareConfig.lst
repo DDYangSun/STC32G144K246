@@ -1,4 +1,4 @@
-C251 COMPILER V5.60.0,  HardwareConfig                                                     21/11/26  22:13:22  PAGE 1   
+C251 COMPILER V5.60.0,  HardwareConfig                                                     22/11/26  22:46:34  PAGE 1   
 
 
 C251 COMPILER V5.60.0, COMPILATION OF MODULE HardwareConfig
@@ -37,9 +37,9 @@ stmt  level    source
    25          void Hardware_Init(void)
    26          {
    27   1          Key_Init();                             //按键初始化
-   28   1          Image_Init();                           //图像显示初始化
+   28   1          //Image_Init();                           //图像显示初始化
    29   1          tft180_init();                          //tft180初始化
-   30   1          mt9v03x_init();                         //摄像头初始化：返回值为0则成功、非0则失败（这里不处理）
+   30   1          //mt9v03x_init();                         //摄像头初始化：返回值为0则成功、非0则失败（这里不处理）
    31   1          Servo_Init();                           //舵机初始化
    32   1          Motor_Init();                           //电机初始化
    33   1          Encoder_Init();                         //编码器初始化
@@ -66,7 +66,7 @@ stmt  level    source
    54   1          {
    55   2              // tft180_show_uint16(0,134,Angle_Set);
    56   2              // tft180_show_float(40,134,Angle_PID.Kp,2,3);
-C251 COMPILER V5.60.0,  HardwareConfig                                                     21/11/26  22:13:22  PAGE 2   
+C251 COMPILER V5.60.0,  HardwareConfig                                                     22/11/26  22:46:34  PAGE 2   
 
    57   2              // tft180_show_float(0,108,Angle_PID.Error0,3,3);
    58   2              tft180_show_uint8(50,55,Circular_Dir);
@@ -115,15 +115,16 @@ stmt  level    source
   101   2              TIM0_Count_Encoder = 0;
   102   2      
   103   2              LeftWheel_PID_Process();
-  104   2          }
-  105   1      }
-  106          
+  104   2              RightWheel_PID_Process();
+  105   2          }
+  106   1      }
+  107          
 
 
 Module Information          Static   Overlayable
 ------------------------------------------------
   code size            =    ------     ------
-  ecode size           =       502     ------
+  ecode size           =       498     ------
   data size            =    ------     ------
   idata size           =    ------     ------
   pdata size           =    ------     ------
@@ -134,9 +135,9 @@ Module Information          Static   Overlayable
   ebit size            =    ------     ------
   bitaddressable size  =    ------     ------
   ebitaddressable size =    ------     ------
-  far data size        =    ------     ------
-C251 COMPILER V5.60.0,  HardwareConfig                                                     21/11/26  22:13:22  PAGE 3   
+C251 COMPILER V5.60.0,  HardwareConfig                                                     22/11/26  22:46:34  PAGE 3   
 
+  far data size        =    ------     ------
   huge data size       =    ------     ------
   const size           =    ------     ------
   hconst size          =        56     ------

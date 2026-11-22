@@ -13,7 +13,7 @@
 #define Left_CH1   		                (PWMC_ENCODER_CH1P_P40)     // PULSE 对应的引脚
 #define Left_CH2       	                (PWMC_ENCODER_CH2P_P42)     // DIR 对应的引脚
 
-#define LeftDuty_Base                       2000
+#define LeftDuty_Base                       250
 
 extern int16 LeftDuty,RightDuty;
 

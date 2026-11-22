@@ -70,19 +70,24 @@ void Key_Action(uint8 Key_Act)
     {
         // //Angle_PID.Kp += 0.1;
         // //Motor_Temp += 1;
-        // LeftWheel_PID.Kp += 0.1;
-        // if (LeftWheel_PID.Ki <= 0)      LeftWheel_PID.Ki = 0;    
-        K_Threshold += 10;
+        LeftWheel_PID.Kp += 0.1;
+        if (LeftWheel_PID.Ki <= 0)      LeftWheel_PID.Ki = 0;    
+        // K_Threshold += 10;
     }
 
     if (Key_Act == 4)
     {
+        LeftWheel_PID.Ki += 0.1;
+        if (LeftWheel_PID.Ki <= 0)      LeftWheel_PID.Ki = 0;    
         TFT_State = !TFT_State;
     }
 
     if (Key_Act == 5)
     {
-        LeftWheel_PID.Target += 100;
+        LeftPID_Target += 100;
+        RightPID_Target += 100;
+        PID_Init(&LeftWheel_PID);
+        PID_Init(&RightWheel_PID);
     }
 }
 

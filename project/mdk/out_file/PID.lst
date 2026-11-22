@@ -1,4 +1,4 @@
-C251 COMPILER V5.60.0,  PID                                                                21/11/26  23:53:46  PAGE 1   
+C251 COMPILER V5.60.0,  PID                                                                22/11/26  22:40:56  PAGE 1   
 
 
 C251 COMPILER V5.60.0, COMPILATION OF MODULE PID
@@ -45,7 +45,7 @@ stmt  level    source
    33   1        else if (PID_Select == 1)   //LeftWheel_PID
    34   1        {
    35   2          p->Out = p->Kp * p->Error0
-   36   2            + p->Ki * p->ErrorInt * 0.01
+   36   2            + p->Ki * p->ErrorInt * 0.1
    37   2            + p->Kd * (p->Error0 - p->Error1);
    38   2        }
    39   1        
@@ -66,7 +66,7 @@ stmt  level    source
    54   1      
    55   1        /*如果Ki不为0，才进行误差积分，这样做的目的是便于调试*/
    56   1        /*因为在调试时，我们可能先把Ki设置为0，这时积分项无作用，误差消除不了，误差积分会积累到很大的值*/
-C251 COMPILER V5.60.0,  PID                                                                21/11/26  23:53:46  PAGE 2   
+C251 COMPILER V5.60.0,  PID                                                                22/11/26  22:40:56  PAGE 2   
 
    57   1        /*后续一旦Ki不为0，那么因为误差积分已经积累到很大的值了，这就导致积分项疯狂输出，不利于调试*/
    58   1        if (p->Ki != 0)       //如果Ki不为0
@@ -85,153 +85,230 @@ stmt  level    source
    71   1        if (p->Out < p->OutMin) {p->Out = p->OutMin;} //限制输出值最小为结构体指定的OutMin
    72   1      }
    73          
-   74          
-   75          // -----------------------------------------舵机角度环---------------------------------------------------
+   74          //增量式PID
+   75          void PID_Increase(PID_Inc *p)
+   76          {
+   77   1        p->Error2 = p->Error1;
+   78   1        p->Error1 = p->Error0;
+   79   1        p->Error0 = p->Target - p->Actual;
+   80   1        
+   81   1        p->Delta_Out = p->Kp * (p->Error0 - p->Error1) + p->Ki * p->Error0;
+   82   1        
+   83   1        p->Out += p->Delta_Out;
+   84   1      
+   85   1        /*输出限幅*/
+   86   1        if (p->Out > p->OutMax) {p->Out = p->OutMax;}
+   87   1        if (p->Out < p->OutMin) {p->Out = p->OutMin;}
+   88   1      }
+   89          
+   90          
+   91          // -----------------------------------------舵机角度环---------------------------------------------------
              ---
-   76          PID_t Angle_PID = 
-   77          {
-   78            GrayImage_Wide / 2,   //目标值，由用户设定
-   79            0,            //实际值，从传感器读取
-   80            0,            //输出值，作用于执行器
-   81            
-   82            1,            //比例项权重
-   83            0,            //积分项权重
-   84            0,            //微分项权重
-   85            
-   86            0,            //本次误差
-   87            0,            //上次误差
-   88            0,            //误差积分
-   89            
-   90            16,           //输出限幅的最大值
-   91            -16,          //输出限幅的最小值
-   92          };
-   93          
-   94          #define Middle_PointNum     10
-   95          
-   96          uint16 Middle_AverageX(int16 MiddleLinePoint[PointNum][2])
-   97          {
-   98   1        uint8 i = 0;
-   99   1        uint8 PointPercent[Middle_PointNum] = {50,40,35,30,25,20,15,13,10,20};    //每个数的权重
-  100   1        uint16 AverageX = 0;          //平均X
-  101   1        uint16 PercentSum = 0;          //权重之和
-  102   1      
-  103   1        //从第三个点开始
-  104   1        for (i = 0;i < Middle_PointNum - 1;i++)
-  105   1        {
-  106   2          AverageX += MiddleLinePoint[3 + i][0] * PointPercent[i];
-  107   2          PercentSum += PointPercent[i];
-  108   2        }
-  109   1      
-  110   1        //前瞻方向
-  111   1        AverageX += MiddleLinePoint[3 + Middle_PointNum + 10][0] * PointPercent[Middle_PointNum - 1];
-  112   1        PercentSum += PointPercent[Middle_PointNum - 1];
-  113   1      
-  114   1        AverageX /= PercentSum;
-  115   1      
-  116   1        return AverageX;
-  117   1      }
-  118          
-  119          /*
-  120          //找中线平均X
-  121          uint16 Middle_AverageX(int16 MiddleLinePoint[PointNum][2]) 
-C251 COMPILER V5.60.0,  PID                                                                21/11/26  23:53:46  PAGE 3   
+   92          PID_t Angle_PID = 
+   93          {
+   94            GrayImage_Wide / 2,   //目标值，由用户设定
+   95            0,            //实际值，从传感器读取
+   96            0,            //输出值，作用于执行器
+   97            
+   98            1,            //比例项权重
+   99            0,            //积分项权重
+  100            0,            //微分项权重
+  101            
+  102            0,            //本次误差
+  103            0,            //上次误差
+  104            0,            //误差积分
+  105            
+  106            16,           //输出限幅的最大值
+  107            -16,          //输出限幅的最小值
+  108          };
+  109          
+  110          #define Middle_PointNum     10
+  111          
+  112          uint16 Middle_AverageX(int16 MiddleLinePoint[PointNum][2])
+  113          {
+  114   1        uint8 i = 0;
+  115   1        uint8 PointPercent[Middle_PointNum] = {50,40,35,30,25,20,15,13,10,20};    //每个数的权重
+  116   1        uint16 AverageX = 0;          //平均X
+  117   1        uint16 PercentSum = 0;          //权重之和
+  118   1      
+  119   1        //从第三个点开始
+  120   1        for (i = 0;i < Middle_PointNum - 1;i++)
+  121   1        {
+C251 COMPILER V5.60.0,  PID                                                                22/11/26  22:40:56  PAGE 3   
 
-  122          {
-  123            uint8 i = 0,j = 0;                  
-  124            int16 Middle_PartPoint[Middle_PointNum];      //存放增大的几个点X的数组
-  125            int16 StartY = GrayImage_Height - 1,StopY = 0;    //Y值减小起始点Y，结束点Y
-  126            int16 PointGap;                   //两点间隔
-  127            uint8 AverageX;                   //中线平均X
-  128          
-  129            StartY = MiddleLinePoint[0][1];
-  130          
-  131            //找到减小结束点Y
-  132            for (i = 0;i < Middle_PointNum - 1;i++)
-  133            {
-  134              if (MiddleLinePoint[i][1] <= MiddleLinePoint[i + 1][1])
-  135              {
-  136                StopY = MiddleLinePoint[i][1];
-  137                break;
-  138              }
-  139            }
-  140          
-  141            PointGap = (StartY - StopY) / Middle_PointNum;    //求两点间隔
-  142          
-  143            //将几个点存入数组
-  144            for (i = 0;i < Middle_PointNum;i++)
-  145            {
-  146              for (j = 0;j < PointNum;j++)
-  147              {
-  148                if (MiddleLinePoint[j][1] == StartY - i * PointGap)
-  149                  break;
-  150              }
-  151          
-  152              Middle_PartPoint[i] = MiddleLinePoint[j][0];
-  153            }
-  154          
-  155            AverageX = (Middle_PartPoint[0] * 35 + Middle_PartPoint[1] * 30 + Middle_PartPoint[2] * 20 + Middle_Part
-             -Point[3] * 10 + Middle_PartPoint[4] * 5) / 100;
+  122   2          AverageX += MiddleLinePoint[3 + i][0] * PointPercent[i];
+  123   2          PercentSum += PointPercent[i];
+  124   2        }
+  125   1      
+  126   1        //前瞻方向
+  127   1        AverageX += MiddleLinePoint[3 + Middle_PointNum + 10][0] * PointPercent[Middle_PointNum - 1];
+  128   1        PercentSum += PointPercent[Middle_PointNum - 1];
+  129   1      
+  130   1        AverageX /= PercentSum;
+  131   1      
+  132   1        return AverageX;
+  133   1      }
+  134          
+  135          /*
+  136          //找中线平均X
+  137          uint16 Middle_AverageX(int16 MiddleLinePoint[PointNum][2]) 
+  138          {
+  139            uint8 i = 0,j = 0;                  
+  140            int16 Middle_PartPoint[Middle_PointNum];      //存放增大的几个点X的数组
+  141            int16 StartY = GrayImage_Height - 1,StopY = 0;    //Y值减小起始点Y，结束点Y
+  142            int16 PointGap;                   //两点间隔
+  143            uint8 AverageX;                   //中线平均X
+  144          
+  145            StartY = MiddleLinePoint[0][1];
+  146          
+  147            //找到减小结束点Y
+  148            for (i = 0;i < Middle_PointNum - 1;i++)
+  149            {
+  150              if (MiddleLinePoint[i][1] <= MiddleLinePoint[i + 1][1])
+  151              {
+  152                StopY = MiddleLinePoint[i][1];
+  153                break;
+  154              }
+  155            }
   156          
-  157            return AverageX;
-  158          }
-  159          */
-  160          
-  161          //PID
-  162          void Angle_PID_Process()
-  163          {
-  164   1        uint16 AverageX = 0;
-  165   1      
-  166   1        AverageX = Middle_AverageX(MiddleLinePoint);
-  167   1        Angle_PID.Actual = AverageX;
-  168   1        PID_Update(&Angle_PID,0);
-  169   1        Angle_Set = SERVO_MiddlePos + Angle_PID.Out;
-  170   1      }
-  171          // -----------------------------------------舵机角度环---------------------------------------------------
-             ---
+  157            PointGap = (StartY - StopY) / Middle_PointNum;    //求两点间隔
+  158          
+  159            //将几个点存入数组
+  160            for (i = 0;i < Middle_PointNum;i++)
+  161            {
+  162              for (j = 0;j < PointNum;j++)
+  163              {
+  164                if (MiddleLinePoint[j][1] == StartY - i * PointGap)
+  165                  break;
+  166              }
+  167          
+  168              Middle_PartPoint[i] = MiddleLinePoint[j][0];
+  169            }
+  170          
+  171            AverageX = (Middle_PartPoint[0] * 35 + Middle_PartPoint[1] * 30 + Middle_PartPoint[2] * 20 + Middle_Part
+             -Point[3] * 10 + Middle_PartPoint[4] * 5) / 100;
   172          
-  173          // -----------------------------------------左后轮速度环-------------------------------------------------
-             -----
-  174          uint16 LeftWheel_V = 0,RightWheel_V = 0;
-  175          
-  176          PID_t LeftWheel_PID =
-  177          {
-  178            250,          //目标值，由用户设定
-  179            0,            //实际值，从传感器读取
-  180            0,            //输出值，作用于执行器
-  181            
-  182            5,            //比例项权重
-  183            0,            //积分项权重
-  184            0,            //微分项权重
-C251 COMPILER V5.60.0,  PID                                                                21/11/26  23:53:46  PAGE 4   
+  173            return AverageX;
+  174          }
+  175          */
+  176          
+  177          //PID
+  178          void Angle_PID_Process()
+  179          {
+  180   1        uint16 AverageX = 0;
+  181   1      
+  182   1        // PID_Init();
+  183   1        AverageX = Middle_AverageX(MiddleLinePoint);
+  184   1        Angle_PID.Actual = AverageX;
+  185   1        PID_Update(&Angle_PID,0);
+  186   1        Angle_Set = SERVO_MiddlePos + Angle_PID.Out;
+C251 COMPILER V5.60.0,  PID                                                                22/11/26  22:40:56  PAGE 4   
 
-  185            
-  186            0,            //本次误差
-  187            0,            //上次误差
-  188            0,            //误差积分
-  189            
-  190            5000,           //输出限幅的最大值
-  191            -5000,          //输出限幅的最小值
-  192          
-  193          };
-  194          
-  195          void LeftWheel_PID_Process()
-  196          {
-  197   1        LeftWheel_PID.Actual = Encoder_LeftCnt;
-  198   1        PID_Update(&LeftWheel_PID,1);
-  199   1      
-  200   1        LeftDuty = LeftDuty_Base + LeftWheel_PID.Out;
-  201   1        Motor_SetDuty(PWM_L,LeftDuty);
-  202   1      }
+  187   1      }
+  188          // -----------------------------------------舵机角度环---------------------------------------------------
+             ---
+  189          
+  190          // -----------------------------------------左后轮速度环-------------------------------------------------
+             -----
+  191          uint16 LeftWheel_V = 0,RightWheel_V = 0;
+  192          float LeftPID_Target = 0;
+  193          /*
+  194          PID_t LeftWheel_PID =
+  195          {
+  196            250,          //目标值，由用户设定
+  197            0,            //实际值，从传感器读取
+  198            0,            //输出值，作用于执行器
+  199            
+  200            5,            //比例项权重
+  201            0,            //积分项权重
+  202            0,            //微分项权重
+  203            
+  204            0,            //本次误差
+  205            0,            //上次误差
+  206            0,            //误差积分
+  207            
+  208            5000,           //输出限幅的最大值
+  209            -5000,          //输出限幅的最小值
+  210          
+  211          };
+  212          */
+  213          PID_Inc LeftWheel_PID =
+  214          {   
+  215            0,    //目标值，由用户设定
+  216            0,    //实际值，从传感器读取
+  217            0,  
+  218            0,      //输出值，作用于执行器
+  219            
+  220            4.5,      //比例项权重
+  221            0.5,      //积分项权重
+  222            0,      //微分项权重
+  223            
+  224            0,    //本次误差
+  225            0,    //上次误差
+  226            0,    //前两次误差
+  227            
+  228            10000,    //输出限幅的最大值
+  229            -10000,   //输出限幅的最小值
+  230          };
+  231          
+  232          void LeftWheel_PID_Process()
+  233          {
+  234   1        LeftWheel_PID.Target = LeftPID_Target;
+  235   1        LeftWheel_PID.Actual = Encoder_LeftCnt;
+  236   1        PID_Increase(&LeftWheel_PID);
+  237   1      
+  238   1        Motor_SetDuty(PWM_L,LeftWheel_PID.Out);
+  239   1      }
+  240          
+  241          // -----------------------------------------左后轮速度环-------------------------------------------------
+             -----
+  242          
+  243          // -----------------------------------------右后轮速度环-------------------------------------------------
+             -----
+  244          float RightPID_Target = 0;
+  245          
+  246          PID_Inc RightWheel_PID =
+  247          {   
+  248            0,    //目标值，由用户设定
+C251 COMPILER V5.60.0,  PID                                                                22/11/26  22:40:56  PAGE 5   
+
+  249            0,    //实际值，从传感器读取
+  250            0,  
+  251            0,      //输出值，作用于执行器
+  252            
+  253            3.5,      //比例项权重
+  254            0.58,     //积分项权重
+  255            0,      //微分项权重
+  256            
+  257            0,    //本次误差
+  258            0,    //上次误差
+  259            0,    //前两次误差
+  260            
+  261            10000,    //输出限幅的最大值
+  262            -10000,   //输出限幅的最小值
+  263          };
+  264          
+  265          void RightWheel_PID_Process()
+  266          {
+  267   1        RightWheel_PID.Target = RightPID_Target;
+  268   1        RightWheel_PID.Actual = Encoder_RightCnt;
+  269   1        PID_Increase(&RightWheel_PID);
+  270   1      
+  271   1        Motor_SetDuty(PWM_R,RightWheel_PID.Out);
+  272   1      }
+  273          
+  274          // -----------------------------------------右后轮速度环-------------------------------------------------
+             -----
 
 
 Module Information          Static   Overlayable
 ------------------------------------------------
   code size            =    ------     ------
-  ecode size           =      1457     ------
+  ecode size           =      2085     ------
   data size            =    ------     ------
   idata size           =    ------     ------
   pdata size           =    ------     ------
-  xdata size           =       127     ------
+  xdata size           =       191     ------
   xdata-const size     =    ------     ------
   edata size           =    ------     ------
   bit size             =    ------     ------
@@ -241,7 +318,7 @@ Module Information          Static   Overlayable
   far data size        =    ------     ------
   huge data size       =    ------     ------
   const size           =    ------     ------
-  hconst size          =       122     ------
+  hconst size          =       197     ------
 End of Module Information.
 
 

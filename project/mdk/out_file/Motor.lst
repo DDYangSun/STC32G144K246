@@ -1,4 +1,4 @@
-C251 COMPILER V5.60.0,  Motor                                                              21/11/26  22:12:36  PAGE 1   
+C251 COMPILER V5.60.0,  Motor                                                              22/11/26  22:40:57  PAGE 1   
 
 
 C251 COMPILER V5.60.0, COMPILATION OF MODULE Motor
@@ -16,73 +16,71 @@ stmt  level    source
     4          
     5          // -------------------------------------------电机-------------------------------------------------------
              ---
-    6          int16 LeftDuty = 10,RightDuty = 10;
-    7          
-    8          void Motor_Init()
-    9          {
-   10   1          pwm_init(PWM_L, 17000, 0);                // PWM 通道 L1 初始化频率 17KHz 占空比初始为 0
-   11   1          pwm_init(PWM_R, 17000, 0);                // PWM 通道 L1 初始化频率 17KHz 占空比初始为 0
-   12   1          gpio_init(IO_P74, GPO, 0, GPO_PUSH_PULL);   //左轮方向IO初始化
-   13   1          gpio_init(IO_P76, GPO, 1, GPO_PUSH_PULL);   //右轮方向IO初始化
-   14   1          Motor_SetDuty(PWM_L,LeftDuty_Base);
-   15   1          Motor_SetDuty(PWM_R,LeftDuty_Base);
-   16   1      }
-   17          
-   18          //设置占空比
-   19          void Motor_SetDuty(pwm_channel_enum pin,int16 duty)
-   20          {
-   21   1          uint8 Dir_IO = 0;
-   22   1          int8 Dir_Dat = 0;
-   23   1      
-   24   1          if (pin == PWM_L)
-   25   1          {
-   26   2              Dir_IO = IO_P74;
-   27   2              Dir_Dat = 0;
-   28   2          }
-   29   1          else if (pin == PWM_R)
-   30   1          {
-   31   2              Dir_IO = IO_P76;
-   32   2              Dir_Dat = 1;
-   33   2          }
-   34   1      
-   35   1          if (duty > 0)
-   36   1          {
-   37   2              gpio_set_level(Dir_IO, Dir_Dat);
-   38   2          }
-   39   1          else
-   40   1          {
-   41   2              Dir_Dat = !Dir_Dat;
-   42   2              gpio_set_level(Dir_IO, Dir_Dat);
-   43   2              duty = -duty;
-   44   2          }
-   45   1      
-   46   1          pwm_set_duty(pin, (uint32)duty);
-   47   1      }
-   48          
-   49          
-   50          // -------------------------------------------编码器-----------------------------------------------------
+    6          void Motor_Init()
+    7          {
+    8   1          pwm_init(PWM_L, 17000, 0);                // PWM 通道 L1 初始化频率 17KHz 占空比初始为 0
+    9   1          pwm_init(PWM_R, 17000, 0);                // PWM 通道 L1 初始化频率 17KHz 占空比初始为 0
+   10   1          gpio_init(IO_P74, GPO, 0, GPO_PUSH_PULL);   //左轮方向IO初始化
+   11   1          gpio_init(IO_P76, GPO, 1, GPO_PUSH_PULL);   //右轮方向IO初始化
+   12   1          //Motor_SetDuty(PWM_L,0);
+   13   1          // Motor_SetDuty(PWM_R,0);
+   14   1      }
+   15          
+   16          //设置占空比
+   17          void Motor_SetDuty(pwm_channel_enum pin,int16 duty)
+   18          {
+   19   1          uint8 Dir_IO = 0;
+   20   1          int8 Dir_Dat = 0;
+   21   1      
+   22   1          if (pin == PWM_L)
+   23   1          {
+   24   2              Dir_IO = IO_P74;
+   25   2              Dir_Dat = 0;
+   26   2          }
+   27   1          else if (pin == PWM_R)
+   28   1          {
+   29   2              Dir_IO = IO_P76;
+   30   2              Dir_Dat = 1;
+   31   2          }
+   32   1      
+   33   1          if (duty > 0)
+   34   1          {
+   35   2              gpio_set_level(Dir_IO, Dir_Dat);
+   36   2          }
+   37   1          else
+   38   1          {
+   39   2              Dir_Dat = !Dir_Dat;
+   40   2              gpio_set_level(Dir_IO, Dir_Dat);
+   41   2              duty = -duty;
+   42   2          }
+   43   1      
+   44   1          pwm_set_duty(pin, (uint32)duty);
+   45   1      }
+   46          
+   47          
+   48          // -------------------------------------------编码器-----------------------------------------------------
              -----
-   51          int16 Encoder_LeftCnt = 0,Encoder_RightCnt = 0;
-   52          
-   53          void Encoder_Init()
-   54          {
-C251 COMPILER V5.60.0,  Motor                                                              21/11/26  22:12:36  PAGE 2   
+   49          int16 Encoder_LeftCnt = 0,Encoder_RightCnt = 0;
+   50          
+   51          void Encoder_Init()
+   52          {
+   53   1          encoder_dir_init(ENCODER_Left, Left_CH1, Left_CH2);   // 初始化编码器模块与引脚 正交解码编码器模式
+   54   1          encoder_dir_init(ENCODER_Right, Right_CH1, Right_CH2);   // 初始化编码器模块与引脚 正交解码编码器模式
+C251 COMPILER V5.60.0,  Motor                                                              22/11/26  22:40:57  PAGE 2   
 
-   55   1          encoder_dir_init(ENCODER_Left, Left_CH1, Left_CH2);   // 初始化编码器模块与引脚 正交解码编码器模式
-   56   1          encoder_dir_init(ENCODER_Right, Right_CH1, Right_CH2);   // 初始化编码器模块与引脚 正交解码编码器模式
-   57   1          encoder_clear_count(ENCODER_Left);
-   58   1          encoder_clear_count(ENCODER_Right);
-   59   1      }
+   55   1          encoder_clear_count(ENCODER_Left);
+   56   1          encoder_clear_count(ENCODER_Right);
+   57   1      }
 
 
 Module Information          Static   Overlayable
 ------------------------------------------------
   code size            =    ------     ------
-  ecode size           =       327     ------
+  ecode size           =       303     ------
   data size            =    ------     ------
   idata size           =    ------     ------
   pdata size           =    ------     ------
-  xdata size           =        14     ------
+  xdata size           =        10     ------
   xdata-const size     =    ------     ------
   edata size           =    ------     ------
   bit size             =    ------     ------
@@ -92,7 +90,7 @@ Module Information          Static   Overlayable
   far data size        =    ------     ------
   huge data size       =    ------     ------
   const size           =    ------     ------
-  hconst size          =        28     ------
+  hconst size          =        14     ------
 End of Module Information.
 
 

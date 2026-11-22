@@ -1,4 +1,4 @@
-C251 COMPILER V5.60.0,  Serial                                                             21/11/26  03:34:33  PAGE 1   
+C251 COMPILER V5.60.0,  Serial                                                             22/11/26  22:22:36  PAGE 1   
 
 
 C251 COMPILER V5.60.0, COMPILATION OF MODULE Serial
@@ -13,176 +13,266 @@ stmt  level    source
     1          #include <zf_common_headfile.h>
     2          #include "Serial.h"
     3          #include "PID.h"
-    4          #include <stdarg.h>   // ��������ͷ�ļ����ɱ����
+    4          #include <stdarg.h>   // 必须加这个头文件，可变参数
     5          
-    6          fifo_struct uart_data_fifo = {0};
-    7          
-    8          void uart_rx_interrupt_handler (uint8 dat)
-    9          {
-   10   1      //    get_data = uart_read_byte(UART_INDEX);                                      // �������� while �ȴ��
-             -� ���������ж�ʹ��
-   11   1          uart_query_byte(UART_INDEX, &dat);                                     // �������� ��ѯʽ �����ݻ᷵�
-             -� TRUE û�����ݻ᷵�� FALSE
-   12   1          fifo_write_buffer(&uart_data_fifo, &dat, 1);                           // ������д�� fifo ��
-   13   1      }
-   14          
-   15          void UART5_Init()
+    6          uint8       uart_get_data[64] = {0};                        // 串口接收数据缓冲区
+    7          uint8       fifo_get_data[64] = {0};                        // fifo 输出读出缓冲区
+    8          uint32      fifo_data_count = 0;                            // fifo 数据个数
+    9          
+   10          fifo_struct uart_data_fifo = {0};
+   11          
+   12          #define SERIAL_LINE_LEN     64                              // 单条命令的最大长度
+   13          
+   14          // 串口可调参数表：冒号前的数据名 -> 对应的参数变量地址
+   15          typedef struct
    16          {
-   17   1          uart_init(UART_INDEX,UART_BAUDRATE,UART_TX_PIN,UART_RX_PIN);
-   18   1        uart_rx_interrupt(UART_INDEX, ZF_ENABLE, uart_rx_interrupt_handler);                                   /
-             -/ ���� UART_INDEX �Ľ����ж�
-   19   1      
-   20   1      }
-   21          
-   22          #define PRINT_BUF_LEN 128
-   23          
-   24          // VOFA FireWater ���ͺ�����һ���Է���һ��PID����
-   25          void UART_Process(void)
-   26          {
-   27   1          char buf[128];
-   28   1          // ��ʽ��Kp,Ki,Error0,Actual,Target\r\n
-   29   1          sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
-   30   1                  LeftWheel_PID.Kp,
-   31   1                  LeftWheel_PID.Ki,
-   32   1                  LeftWheel_PID.Error0,
-   33   1                  LeftWheel_PID.Actual,
-   34   1                  LeftWheel_PID.Target);
-   35   1          uart_write_string(UART_INDEX, buf);
-   36   1      }
-   37          
-   38          uint16 Pow(uint16 x,uint16 y)
-   39          {
-   40   1          uint16 i = 0,Temp = 1;
-   41   1          for (i = 0;i < y;i++)
-   42   1          {
-   43   2              Temp *= x;
-   44   2          }
-   45   1      
-   46   1          return Temp;
-   47   1      }
-   48          
-   49          void Change_LeftKp(float Kp_After)
-   50          {
-   51   1          LeftWheel_PID.Kp = Kp_After;
-   52   1      }
+   17              const char *Name;                                       // 数据名
+   18              float      *Value;                                      // 参数变量地址
+   19          }serial_param_struct;
+   20          
+   21          static serial_param_struct Serial_ParamList[] =
+   22          {
+   23              {"LeftKp",      &LeftWheel_PID.Kp},                         // 左轮速度环
+   24              {"LeftKi",      &LeftWheel_PID.Ki},
+   25              {"LeftKd",      &LeftWheel_PID.Kd},
+   26              {"RightKp", &RightWheel_PID.Kp},                        // 右轮速度环（当前实际运行的环
+             -）
+   27              {"RightKi", &RightWheel_PID.Ki},
+   28              {"RightKd", &RightWheel_PID.Kd},
+   29              {"AngleKp", &Angle_PID.Kp},                             // 舵机角度环
+   30              {"AngleKi", &Angle_PID.Ki},
+   31              {"AngleKd", &Angle_PID.Kd},
+   32              {"AngleTarget", &Angle_PID.Target},                     // 角度环目标值
+   33              {"LeftSpeedTarget", &LeftPID_Target},                       // 左轮目标值（PID.c 中每 20ms �
+             -�它刷新 LeftWheel_PID.Target）
+   34              {"RightSpeedTarget", &RightPID_Target},                 // 右轮目标值（PID.c 中每 20ms 用它
+             -刷新 RightWheel_PID.Target）
+   35          };
+   36          
+   37          #define SERIAL_PARAM_NUM    (sizeof(Serial_ParamList) / sizeof(Serial_ParamList[0]))
+   38          
+   39          void uart_rx_interrupt_handler (uint8 dat)
+   40          {
+   41   1          fifo_write_buffer(&uart_data_fifo, &dat, 1);                           // 将数据写入 fifo 中
+   42   1      }
+   43          
+   44          void UART5_Init()
+   45          {
+   46   1          uart_init(UART_INDEX,UART_BAUDRATE,UART_TX_PIN,UART_RX_PIN);
+   47   1          fifo_init(&uart_data_fifo, FIFO_DATA_8BIT, uart_get_data, 64);              // 初始化 fifo 挂载�
+             -��冲区
+   48   1        uart_rx_interrupt(UART_INDEX, ZF_ENABLE, uart_rx_interrupt_handler);                                   /
+             -/ 开启 UART_INDEX 的接收中断
+   49   1      
+   50   1      }
+   51          
+C251 COMPILER V5.60.0,  Serial                                                             22/11/26  22:22:36  PAGE 2   
+
+   52          #define PRINT_BUF_LEN 128
    53          
-C251 COMPILER V5.60.0,  Serial                                                             21/11/26  03:34:33  PAGE 2   
+   54          // VOFA FireWater 发送函数，一次性发送一组PID数据
+   55          void UART_Process(void)
+   56          {
+   57   1          char buf[128];
+   58   1          // 格式：Kp,Ki,Error0,Actual,Target\r\n
+   59   1      
+   60   1          // sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
+   61   1          //         LeftWheel_PID.Kp,
+   62   1          //         LeftWheel_PID.Ki,
+   63   1          //         LeftWheel_PID.Error0,
+   64   1          //         LeftWheel_PID.Actual,
+   65   1          //         LeftWheel_PID.Target,
+   66   1          //         LeftWheel_PID.Out);
+   67   1      
+   68   1          sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
+   69   1                  RightWheel_PID.Kp,
+   70   1                  RightWheel_PID.Ki,
+   71   1                  RightWheel_PID.Error0,
+   72   1                  RightWheel_PID.Actual,
+   73   1                  RightWheel_PID.Target,
+   74   1                  RightWheel_PID.Out);
+   75   1          uart_write_string(UART_INDEX, buf);
+   76   1      }
+   77          
+   78          // 将字符串转换成浮点数，成功返回 1，格式非法返回 0
+   79          static uint8 Serial_StrToFloat(const char *str, float *value)
+   80          {
+   81   1          float num = 0;
+   82   1          uint8 sign = 0;
+   83   1          uint8 decimals = 0;
+   84   1          uint8 has_digit = 0;
+   85   1      
+   86   1          while (*str == ' ' || *str == '\t')                     // 跳过数值前面的空格
+   87   1              str++;
+   88   1      
+   89   1          if (*str == '+' || *str == '-')                         // 处理正负号
+   90   1          {
+   91   2              if (*str == '-')
+   92   2                  sign = 1;
+   93   2              str++;
+   94   2          }
+   95   1      
+   96   1          while (*str >= '0' && *str <= '9')                      // 整数部分
+   97   1          {
+   98   2              num = num * 10 + (*str - '0');
+   99   2              has_digit = 1;
+  100   2              str++;
+  101   2          }
+  102   1      
+  103   1          if (*str == '.')                                        // 小数部分
+  104   1          {
+  105   2              str++;
+  106   2              while (*str >= '0' && *str <= '9')
+  107   2              {
+  108   3                  num = num * 10 + (*str - '0');
+  109   3                  decimals++;
+  110   3                  has_digit = 1;
+  111   3                  str++;
+  112   3              }
+  113   2          }
+  114   1      
+  115   1          while (*str == ' ' || *str == '\t')                     // 跳过数值后面的空格
+  116   1              str++;
+  117   1      
+C251 COMPILER V5.60.0,  Serial                                                             22/11/26  22:22:36  PAGE 3   
 
-   54          void Change_LeftKi(float Ki_After)
-   55          {
-   56   1          LeftWheel_PID.Ki = Ki_After;
-   57   1      }
-   58          
-   59          void Change_LeftKd(float Kd_After)
-   60          {
-   61   1          LeftWheel_PID.Kd = Kd_After;
-   62   1      }
-   63          
-   64          uint8       uart_get_data[64] = {0};                        // ���ڽ������ݻ�����
-   65          uint8       fifo_get_data[64] = {0};                        // fifo �������������
-   66          uint32      fifo_data_count = 0;                            // fifo ���ݸ���
-   67          void UART_ReData_Process()
-   68          {
-   69   1              uint16 re_count = 0,integer_count = 0,decimal_count = 0,Point_Pos = 3,_n_Point = 0;
-   70   1              uint16 re_integer = 0,re_decimal = 0;
-   71   1              uint8 re_state = 0;
-   72   1              uint8 i = 0;
-   73   1              float Num = 0;
-   74   1      
-   75   1              fifo_data_count = fifo_used(&uart_data_fifo);                           // �鿴 fifo �Ƿ�������
-   76   1              if(fifo_data_count != 0)                                                // ��ȡ��������
-   77   1              {
-   78   2                  // Ϊ�˷�ֹ�ڶ�ȡFIFO��ʱ����д��FIFO������ر����жϡ�
-   79   2                  interrupt_global_disable();
-   80   2                  fifo_read_buffer(&uart_data_fifo, fifo_get_data, &fifo_data_count, FIFO_READ_AND_CLEAN);    /
-             -/ �� fifo �����ݶ�������� fifo ���صĻ���
-   81   2                  interrupt_global_enable();
-   82   2      
-   83   2                      switch (re_state)
-   84   2                      {
-   85   3                      case 0:
-   86   3                          if (fifo_get_data[0] == 'K' && fifo_get_data[1] == 'p')
-   87   3                              re_state = 1;
-   88   3                          if (fifo_get_data[0] == 'K' && fifo_get_data[1] == 'i')
-   89   3                              re_state = 1;
-   90   3                          if (fifo_get_data[0] == 'K' && fifo_get_data[1] == 'd')
-   91   3                              re_state = 1;
-   92   3                      break;
-   93   3      
-   94   3                      case 1:             //Kp102.45
-   95   3                              //�ҵ�С�����λ��
-   96   3                              for (Point_Pos = 3;Point_Pos < fifo_data_count - 3;Point_Pos++)
-   97   3                              {
-   98   4                                  if (fifo_get_data[Point_Pos] == '.')
-   99   4                                      break;
-  100   4                              }
-  101   3      
-  102   3                              //�ҵ�\n��λ��
-  103   3                              for (_n_Point = 2;_n_Point < fifo_data_count - 2;_n_Point++)
-  104   3                              {
-  105   4                                  if (fifo_get_data[_n_Point] == '\n')
-  106   4                                      break;
-  107   4                              }
-  108   3      
-  109   3                              if (_n_Point > Point_Pos)
-  110   3                              {
-  111   4                                  for (i = 0;i < Point_Pos - 2;i++)
-  112   4                                  {
-  113   5                                      re_integer += (fifo_get_data[2 + i] - '0') * Pow(10,Point_Pos - 3 - i);
-  114   5                                  }
-  115   4      
-  116   4                                  for (i = 0;i < fifo_data_count - Point_Pos - 1;i++)
-  117   4                                  {
-  118   5                                      re_decimal += (fifo_get_data[Point_Pos + 1 + i] - '0') * Pow(10,fifo_data
-C251 COMPILER V5.60.0,  Serial                                                             21/11/26  03:34:33  PAGE 3   
+  118   1          if (*str != '\0' || has_digit == 0)                     // 存在非法字符或没有数字
+  119   1              return 0;
+  120   1      
+  121   1          while (decimals--)                                      // 按小数位数还原数值
+  122   1              num /= 10;
+  123   1      
+  124   1          *value = sign ? -num : num;
+  125   1      
+  126   1          return 1;
+  127   1      }
+  128          
+  129          // 解析一个“数据名:数值”字段，例如 Kp:1.5
+  130          static void Serial_Parse_Param(char *item)
+  131          {
+  132   1          char *name = item;
+  133   1          char *value_str = NULL;
+  134   1          char *colon = NULL;
+  135   1          float value = 0;
+  136   1          uint8 i = 0;
+  137   1          uint8 name_len = 0;
+  138   1      
+  139   1          for (i = 0; item[i] != '\0'; i++)                       // 找到数据名与数值之间的冒号
+  140   1          {
+  141   2              if (item[i] == ':')
+  142   2              {
+  143   3                  colon = &item[i];
+  144   3                  break;
+  145   3              }
+  146   2          }
+  147   1          if (colon == NULL)                                      // 没有冒号，不是有效命令
+  148   1              return;
+  149   1      
+  150   1          *colon = '\0';                                          // 拆分数据名和数值字符串
+  151   1          value_str = colon + 1;
+  152   1      
+  153   1          while (*name == ' ' || *name == '\t')                   // 去掉数据名前面的空格
+  154   1              name++;
+  155   1          name_len = (uint8)strlen(name);
+  156   1          while (name_len > 0 && (name[name_len - 1] == ' ' || name[name_len - 1] == '\t'))
+  157   1              name[--name_len] = '\0';                            // 去掉数据名后面的空格
+  158   1      
+  159   1          for (i = 0; i < SERIAL_PARAM_NUM; i++)                  // 按数据名查找参数表
+  160   1          {
+  161   2              if (strcmp(name, Serial_ParamList[i].Name) == 0)
+  162   2              {
+  163   3                  if (Serial_StrToFloat(value_str, &value))
+  164   3                      *Serial_ParamList[i].Value = value;         // 数值写入对应参数变量
+  165   3                  return;
+  166   3              }
+  167   2          }
+  168   1      }
+  169          
+  170          // 解析一整行，支持用逗号分隔的多个“数据名:数值”，例如 SpeedTarget:250,AngleT
+             -arget:47
+  171          static void Serial_Parse_Line(char *line)
+  172          {
+  173   1          char *item = line;
+  174   1          char *comma = NULL;
+  175   1      
+  176   1          while (item != NULL)
+  177   1          {
+  178   2              comma = strchr(item, ',');                          // 查找字段分隔符
+  179   2              if (comma != NULL)
+  180   2                  *comma = '\0';                                  // 截断当前字段
+  181   2      
+  182   2              Serial_Parse_Param(item);                           // 逐个字段写入参数
+C251 COMPILER V5.60.0,  Serial                                                             22/11/26  22:22:36  PAGE 4   
 
-             -_count - Point_Pos - 2 - i);
-  119   5                                  }
-  120   4      
-  121   4                                  Num = (float)re_integer + ((float)re_decimal / pow(10,fifo_data_count - Point
-             -_Pos - 1));
-  122   4      
-  123   4                                  if (fifo_get_data[1] == 'p')
-  124   4                                      Change_LeftKp(Num);
-  125   4                                  if (fifo_get_data[1] == 'i')
-  126   4                                      Change_LeftKi(Num);
-  127   4                                  if (fifo_get_data[1] == 'd')
-  128   4                                      Change_LeftKd(Num);
-  129   4                              }
-  130   3                      break;
-  131   3                      }
-  132   2                  // uart_write_string(UART_INDEX, "UART get data:");                     // ���������Ϣ
-  133   2                  // uart_write_buffer(UART_INDEX, fifo_get_data, (uint16)fifo_data_count);       // ����ȡ����
-             -���ݷ��ͳ�ȥ
-  134   2                  // uart_write_string(UART_INDEX, "\r\n");                               // ���������Ϣ
-  135   2              }
-  136   1      
-  137   1      }
-  138          
-  139          
-  140          
-  141          // void UART_Process()
-  142          // {
-  143          //     u_printf(UART_INDEX,"Kp:%f,Ki:%f,Error0:%f,Actual:%f,Target:%f",
-  144          //         LeftWheel_PID.Kp,
-  145          //         LeftWheel_PID.Ki,
-  146          //         LeftWheel_PID.Error0,
-  147          //         LeftWheel_PID.Actual,
-  148          //         LeftWheel_PID.Target);
-  149          // }
-  150          
+  183   2      
+  184   2              item = (comma != NULL) ? (comma + 1) : NULL;        // 处理下一个字段
+  185   2          }
+  186   1      }
+  187          
+  188          void UART_ReData_Process()
+  189          {
+  190   1          static char serial_line[SERIAL_LINE_LEN] = {0};         // 命令行缓冲区
+  191   1          static uint8 serial_line_count = 0;                     // 命令行数据个数
+  192   1          uint16 i = 0;
+  193   1          uint8 dat = 0;
+  194   1      
+  195   1          fifo_data_count = fifo_used(&uart_data_fifo);           // 查看 fifo 是否有数据
+  196   1          if (fifo_data_count == 0)
+  197   1              return;
+  198   1      
+  199   1          // 为了防止在读取FIFO的时候，又写入FIFO，这里关闭总中断。
+  200   1          interrupt_global_disable();
+  201   1          fifo_read_buffer(&uart_data_fifo, fifo_get_data, &fifo_data_count, FIFO_READ_AND_CLEAN);    // 将 fi
+             -fo 中数据读出并清空 fifo 挂载的缓冲
+  202   1          interrupt_global_enable();
+  203   1      
+  204   1          for (i = 0; i < fifo_data_count; i++)
+  205   1          {
+  206   2              dat = fifo_get_data[i];
+  207   2      
+  208   2              if (dat == '\r' || dat == '\n')                     // 回车或换行表示一条命令结束
+  209   2              {
+  210   3                  serial_line[serial_line_count] = '\0';
+  211   3                  if (serial_line_count != 0)
+  212   3                      Serial_Parse_Line(serial_line);             // 解析“数据名:数值”
+  213   3                  serial_line_count = 0;
+  214   3              }
+  215   2              else if (serial_line_count < SERIAL_LINE_LEN - 1)
+  216   2              {
+  217   3                  serial_line[serial_line_count++] = dat;         // 缓冲区未满，继续接收
+  218   3              }
+  219   2              else
+  220   2              {
+  221   3                  serial_line_count = 0;                          // 单条命令超长，丢弃
+  222   3              }
+  223   2          }
+  224   1      }
+  225          
+  226          
+  227          
+  228          // void UART_Process()
+  229          // {
+  230          //     u_printf(UART_INDEX,"Kp:%f,Ki:%f,Error0:%f,Actual:%f,Target:%f",
+  231          //         LeftWheel_PID.Kp,
+  232          //         LeftWheel_PID.Ki,
+  233          //         LeftWheel_PID.Error0,
+  234          //         LeftWheel_PID.Actual,
+  235          //         LeftWheel_PID.Target);
+  236          // }
 
 
 Module Information          Static   Overlayable
 ------------------------------------------------
   code size            =    ------     ------
-  ecode size           =      1293     ------
+  ecode size           =      2019     ------
   data size            =    ------     ------
   idata size           =    ------     ------
   pdata size           =    ------     ------
-  xdata size           =       324     ------
+  xdata size           =       497     ------
   xdata-const size     =    ------     ------
   edata size           =    ------     ------
+C251 COMPILER V5.60.0,  Serial                                                             22/11/26  22:22:36  PAGE 5   
+
   bit size             =    ------     ------
   ebit size            =    ------     ------
   bitaddressable size  =    ------     ------
@@ -190,7 +280,7 @@ Module Information          Static   Overlayable
   far data size        =    ------     ------
   huge data size       =    ------     ------
   const size           =    ------     ------
-  hconst size          =       202     ------
+  hconst size          =       497     ------
 End of Module Information.
 
 

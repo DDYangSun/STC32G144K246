@@ -3,16 +3,14 @@
 #include "Key.h"
 
 // -------------------------------------------电机---------------------------------------------------------
-int16 LeftDuty = 10,RightDuty = 10;
-
 void Motor_Init()
 {
     pwm_init(PWM_L, 17000, 0);               	// PWM 通道 L1 初始化频率 17KHz 占空比初始为 0
     pwm_init(PWM_R, 17000, 0);               	// PWM 通道 L1 初始化频率 17KHz 占空比初始为 0
     gpio_init(IO_P74, GPO, 0, GPO_PUSH_PULL);   //左轮方向IO初始化
     gpio_init(IO_P76, GPO, 1, GPO_PUSH_PULL);   //右轮方向IO初始化
-    Motor_SetDuty(PWM_L,LeftDuty_Base);
-    Motor_SetDuty(PWM_R,LeftDuty_Base);
+    //Motor_SetDuty(PWM_L,0);
+    // Motor_SetDuty(PWM_R,0);
 }
 
 //设置占空比

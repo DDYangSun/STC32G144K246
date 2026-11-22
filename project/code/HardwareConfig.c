@@ -25,9 +25,9 @@ void Hardware_Debug_Init()
 void Hardware_Init(void)
 {
     Key_Init();                             //按键初始化
-    Image_Init();                           //图像显示初始化
+    //Image_Init();                           //图像显示初始化
     tft180_init();                          //tft180初始化
-    mt9v03x_init();                         //摄像头初始化：返回值为0则成功、非0则失败（这里不处理）
+    //mt9v03x_init();                         //摄像头初始化：返回值为0则成功、非0则失败（这里不处理）
     Servo_Init();                           //舵机初始化
     Motor_Init();                           //电机初始化
     Encoder_Init();                         //编码器初始化
@@ -101,6 +101,7 @@ void pit_TIM0()
         TIM0_Count_Encoder = 0;
 
         LeftWheel_PID_Process();
+        RightWheel_PID_Process();
     }
 }
 

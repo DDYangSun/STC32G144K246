@@ -33,7 +33,7 @@ void PID_Formular(PID_t *p,uint8 PID_Select)
 	else if (PID_Select == 1)		//LeftWheel_PID
 	{
 		p->Out = p->Kp * p->Error0
-			+ p->Ki * p->ErrorInt * 0.01
+			+ p->Ki * p->ErrorInt * 0.1
 			+ p->Kd * (p->Error0 - p->Error1);
 	}
 	
@@ -69,6 +69,22 @@ void PID_Update(PID_t *p,uint8 PID_Select)
 	/*输出限幅*/
 	if (p->Out > p->OutMax) {p->Out = p->OutMax;}	//限制输出值最大为结构体指定的OutMax
 	if (p->Out < p->OutMin) {p->Out = p->OutMin;}	//限制输出值最小为结构体指定的OutMin
+}
+
+//增量式PID
+void PID_Increase(PID_Inc *p)
+{
+	p->Error2 = p->Error1;
+	p->Error1 = p->Error0;
+	p->Error0 = p->Target - p->Actual;
+	
+	p->Delta_Out = p->Kp * (p->Error0 - p->Error1) + p->Ki * p->Error0;
+	
+	p->Out += p->Delta_Out;
+
+	/*输出限幅*/
+	if (p->Out > p->OutMax) {p->Out = p->OutMax;}
+	if (p->Out < p->OutMin) {p->Out = p->OutMin;}
 }
 
 
@@ -163,6 +179,7 @@ void Angle_PID_Process()
 {
 	uint16 AverageX = 0;
 
+	// PID_Init();
 	AverageX = Middle_AverageX(MiddleLinePoint);
 	Angle_PID.Actual = AverageX;
 	PID_Update(&Angle_PID,0);
@@ -172,7 +189,8 @@ void Angle_PID_Process()
 
 // -----------------------------------------左后轮速度环-----------------------------------------------------
 uint16 LeftWheel_V = 0,RightWheel_V = 0;
-
+float LeftPID_Target = 0;
+/*
 PID_t LeftWheel_PID =
 {
 	250,					//目标值，由用户设定
@@ -191,12 +209,66 @@ PID_t LeftWheel_PID =
 	-5000,					//输出限幅的最小值
 
 };
+*/
+PID_Inc LeftWheel_PID =
+{		
+	0,		//目标值，由用户设定
+	0,		//实际值，从传感器读取
+	0,	
+	0,			//输出值，作用于执行器
+	
+	4.5,			//比例项权重
+	0.5,			//积分项权重
+	0,			//微分项权重
+	
+	0,		//本次误差
+	0,		//上次误差
+	0,		//前两次误差
+	
+	10000,		//输出限幅的最大值
+	-10000,		//输出限幅的最小值
+};
 
 void LeftWheel_PID_Process()
 {
+	LeftWheel_PID.Target = LeftPID_Target;
 	LeftWheel_PID.Actual = Encoder_LeftCnt;
-	PID_Update(&LeftWheel_PID,1);
+	PID_Increase(&LeftWheel_PID);
 
-	LeftDuty = LeftDuty_Base + LeftWheel_PID.Out;
-	Motor_SetDuty(PWM_L,LeftDuty);
+	Motor_SetDuty(PWM_L,LeftWheel_PID.Out);
 }
+
+// -----------------------------------------左后轮速度环-----------------------------------------------------
+
+// -----------------------------------------右后轮速度环-----------------------------------------------------
+float RightPID_Target = 0;
+
+PID_Inc RightWheel_PID =
+{		
+	0,		//目标值，由用户设定
+	0,		//实际值，从传感器读取
+	0,	
+	0,			//输出值，作用于执行器
+	
+	3.5,			//比例项权重
+	0.58,			//积分项权重
+	0,			//微分项权重
+	
+	0,		//本次误差
+	0,		//上次误差
+	0,		//前两次误差
+	
+	10000,		//输出限幅的最大值
+	-10000,		//输出限幅的最小值
+};
+
+void RightWheel_PID_Process()
+{
+	RightWheel_PID.Target = RightPID_Target;
+	RightWheel_PID.Actual = Encoder_RightCnt;
+	PID_Increase(&RightWheel_PID);
+
+	Motor_SetDuty(PWM_R,RightWheel_PID.Out);
+}
+
+// -----------------------------------------右后轮速度环-----------------------------------------------------
