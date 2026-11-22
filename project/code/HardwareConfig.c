@@ -5,6 +5,8 @@
 #include "Key.h"
 #include "Motor.h"
 #include "PID.h"
+#include "Element.h"
+#include "Serial.h" 
 
 uint16 FPS = 0;
 uint8 FPS_Flag = 0;
@@ -29,6 +31,7 @@ void Hardware_Init(void)
     Servo_Init();                           //舵机初始化
     Motor_Init();                           //电机初始化
     Encoder_Init();                         //编码器初始化
+    UART5_Init();                            //串口初始化
     Hardware_Debug_Init();                  //硬件调试初始化
 
     //开启定时器0
@@ -52,12 +55,13 @@ void TFT_ShowData()
         // tft180_show_uint16(0,134,Angle_Set);
         // tft180_show_float(40,134,Angle_PID.Kp,2,3);
         // tft180_show_float(0,108,Angle_PID.Error0,3,3);
-        //tft180_show_int8(0,71,Motor_Temp);
-        tft180_show_float(0,87,Angle_PID.Kp,2,4);
-        tft180_show_float(0,103,Angle_PID.Kd,2,4);
-        tft180_show_float(0,119,Angle_PID.Error0,3,3);
+        tft180_show_uint8(50,55,Circular_Dir);
+        tft180_show_uint8(50,71,LineIsStraight(LeftLinePoint));
+        tft180_show_float(0,87,LeftWheel_PID.Kp,2,4);
+        tft180_show_float(0,103,LeftWheel_PID.Ki,2,4);
+        tft180_show_float(0,119,LeftWheel_PID.Kd,3,3);
         tft180_show_int16(0,135,Encoder_LeftCnt);
-        tft180_show_int16(50,135,Encoder_RightCnt);
+        tft180_show_float(50,135,LeftWheel_PID.Target,4,0);
 
         TIM0_ShowTFTData = 0;
     }
@@ -80,12 +84,12 @@ void pit_TIM0()
 		TIM0_Count_FPS = 0;
     }
 
-    //TFT显示数据
-    if (++TIM0_Count_TFTShow >= 20)
-    {
-        TIM0_ShowTFTData = 1;
-        TIM0_Count_TFTShow = 0;
-    }
+    // //TFT显示数据
+    // if (++TIM0_Count_TFTShow >= 100)
+    // {
+    //     TIM0_ShowTFTData = 1;
+    //     TIM0_Count_TFTShow = 0;
+    // }
 
     //编码器计数
     if (++TIM0_Count_Encoder >= 20)
@@ -95,6 +99,8 @@ void pit_TIM0()
         encoder_clear_count(ENCODER_Left);
         encoder_clear_count(ENCODER_Right);
         TIM0_Count_Encoder = 0;
+
+        LeftWheel_PID_Process();
     }
 }
 

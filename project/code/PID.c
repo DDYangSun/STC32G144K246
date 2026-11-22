@@ -2,6 +2,9 @@
 #include "PID.h"
 #include "Servo.h"
 #include "Image.h"
+#include "Motor.h"
+
+//调PID其实只需要改Target,Actual,Kp,Ki,Kd即可
 
 /**
   * 函    数：PID初始化
@@ -19,12 +22,29 @@ void PID_Init(PID_t *p)
 	p->ErrorInt = 0;
 }
 
+void PID_Formular(PID_t *p,uint8 PID_Select)
+{
+	if (PID_Select == 0)			//Angle_PID
+	{
+		p->Out = p->Kp * p->Error0
+			+ p->Ki * p->ErrorInt
+			+ p->Kd * (p->Error0 - p->Error1);
+	}
+	else if (PID_Select == 1)		//LeftWheel_PID
+	{
+		p->Out = p->Kp * p->Error0
+			+ p->Ki * p->ErrorInt * 0.01
+			+ p->Kd * (p->Error0 - p->Error1);
+	}
+	
+}
+
 /**
   * 函    数：PID计算及结构体变量值更新
   * 参    数：p 指定结构体的地址
   * 返 回 值：无
   */
-void PID_Update(PID_t *p)
+void PID_Update(PID_t *p,uint8 PID_Select)
 {
 	/*获取本次误差和上次误差*/
 	p->Error1 = p->Error0;					//获取上次误差
@@ -44,17 +64,15 @@ void PID_Update(PID_t *p)
 		p->ErrorInt = 0;			//误差积分直接归0
 	}
 	
-	/*PID计算*/
-	/*使用位置式PID公式，计算得到输出值*/
-	p->Out = p->Kp * p->Error0
-		   + p->Ki * p->ErrorInt
-		   + p->Kd * (p->Error0 - p->Error1);
+	PID_Formular(p,PID_Select);
 	
 	/*输出限幅*/
 	if (p->Out > p->OutMax) {p->Out = p->OutMax;}	//限制输出值最大为结构体指定的OutMax
 	if (p->Out < p->OutMin) {p->Out = p->OutMin;}	//限制输出值最小为结构体指定的OutMin
 }
 
+
+// -----------------------------------------舵机角度环-----------------------------------------------------
 PID_t Angle_PID = 
 {
 	GrayImage_Wide / 2,		//目标值，由用户设定
@@ -73,8 +91,32 @@ PID_t Angle_PID =
 	-16,					//输出限幅的最小值
 };
 
-#define Middle_PointNum			5
+#define Middle_PointNum			10
 
+uint16 Middle_AverageX(int16 MiddleLinePoint[PointNum][2])
+{
+	uint8 i = 0;
+	uint8 PointPercent[Middle_PointNum] = {50,40,35,30,25,20,15,13,10,20};		//每个数的权重
+	uint16 AverageX = 0;					//平均X
+	uint16 PercentSum = 0;					//权重之和
+
+	//从第三个点开始
+	for (i = 0;i < Middle_PointNum - 1;i++)
+	{
+		AverageX += MiddleLinePoint[3 + i][0] * PointPercent[i];
+		PercentSum += PointPercent[i];
+	}
+
+	//前瞻方向
+	AverageX += MiddleLinePoint[3 + Middle_PointNum + 10][0] * PointPercent[Middle_PointNum - 1];
+	PercentSum += PointPercent[Middle_PointNum - 1];
+
+	AverageX /= PercentSum;
+
+	return AverageX;
+}
+
+/*
 //找中线平均X
 uint16 Middle_AverageX(int16 MiddleLinePoint[PointNum][2]) 
 {
@@ -89,7 +131,7 @@ uint16 Middle_AverageX(int16 MiddleLinePoint[PointNum][2])
 	//找到减小结束点Y
 	for (i = 0;i < Middle_PointNum - 1;i++)
 	{
-		if (MiddleLinePoint[i][1] >= MiddleLinePoint[i + 1][1])
+		if (MiddleLinePoint[i][1] <= MiddleLinePoint[i + 1][1])
 		{
 			StopY = MiddleLinePoint[i][1];
 			break;
@@ -114,6 +156,7 @@ uint16 Middle_AverageX(int16 MiddleLinePoint[PointNum][2])
 
 	return AverageX;
 }
+*/
 
 //PID
 void Angle_PID_Process()
@@ -122,8 +165,38 @@ void Angle_PID_Process()
 
 	AverageX = Middle_AverageX(MiddleLinePoint);
 	Angle_PID.Actual = AverageX;
-	PID_Update(&Angle_PID);
+	PID_Update(&Angle_PID,0);
 	Angle_Set = SERVO_MiddlePos + Angle_PID.Out;
 }
+// -----------------------------------------舵机角度环-----------------------------------------------------
 
+// -----------------------------------------左后轮速度环-----------------------------------------------------
+uint16 LeftWheel_V = 0,RightWheel_V = 0;
 
+PID_t LeftWheel_PID =
+{
+	250,					//目标值，由用户设定
+	0,						//实际值，从传感器读取
+	0,						//输出值，作用于执行器
+	
+	5,						//比例项权重
+	0,						//积分项权重
+	0,						//微分项权重
+	
+	0,						//本次误差
+	0,						//上次误差
+	0,						//误差积分
+	
+	5000,						//输出限幅的最大值
+	-5000,					//输出限幅的最小值
+
+};
+
+void LeftWheel_PID_Process()
+{
+	LeftWheel_PID.Actual = Encoder_LeftCnt;
+	PID_Update(&LeftWheel_PID,1);
+
+	LeftDuty = LeftDuty_Base + LeftWheel_PID.Out;
+	Motor_SetDuty(PWM_L,LeftDuty);
+}

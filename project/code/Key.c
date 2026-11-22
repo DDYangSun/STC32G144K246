@@ -4,6 +4,7 @@
 #include "PID.h"
 #include "Image.h"
 #include "Motor.h"
+#include "Element.h"
 
 /*
     蓝桥杯大弟子来也！！！！
@@ -47,10 +48,49 @@ uint8 Key_Read()
     return Key_Temp;
 }
 
-int8 Motor_Temp = 10;
+void Key_Action(uint8 Key_Act)
+{
+    if (Key_Act == 1)
+    {
+        LeftWheel_PID.Kp += 1;
+        if (LeftWheel_PID.Kp <= 0)      LeftWheel_PID.Kp = 0;    
+        //Motor_Temp += 5;
+        //Angle_PID.Kd += 1;
+    }
+
+    if (Key_Act == 2)
+    {
+        LeftWheel_PID.Kp -= 1;
+        if (LeftWheel_PID.Kp <= 0)      LeftWheel_PID.Kp = 0;    
+        //Motor_Temp -= 5;
+        //Angle_PID.Kd -= 1;
+    }
+
+    if (Key_Act == 3)
+    {
+        // //Angle_PID.Kp += 0.1;
+        // //Motor_Temp += 1;
+        // LeftWheel_PID.Kp += 0.1;
+        // if (LeftWheel_PID.Ki <= 0)      LeftWheel_PID.Ki = 0;    
+        K_Threshold += 10;
+    }
+
+    if (Key_Act == 4)
+    {
+        TFT_State = !TFT_State;
+    }
+
+    if (Key_Act == 5)
+    {
+        LeftWheel_PID.Target += 100;
+    }
+}
 
 void Key_Process()
 {
+    static uint8 Key_RepeatCnt = 0;     //按住计时，用来做连发
+    uint8 Key_Act = 0;
+
     if (Key_Slow != 0)      return;
     Key_Slow = 1;
 
@@ -59,47 +99,25 @@ void Key_Process()
     Key_Up = ~Key_Value & (Key_Value ^ Key_Old);
     Key_Old = Key_Value;
 
-    if (Key_Down == 1)
+    if (Key_Down != 0)              //刚按下：立刻响应一次
     {
-        Angle_PID.Kp += 0.1;
-        //Motor_Temp += 5;
-        //Angle_PID.Kd += 1;
+        Key_Act = Key_Down;
+        Key_RepeatCnt = 0;
+    }
+    else if (Key_Value != 0)        //一直按着：超过延时后连发
+    {
+        if (Key_RepeatCnt < 255)    Key_RepeatCnt++;
+
+        if (Key_RepeatCnt >= KEY_REPEAT_DELAY)
+        {
+            Key_RepeatCnt = KEY_REPEAT_DELAY - KEY_REPEAT_PERIOD;
+            Key_Act = Key_Value;
+        }
+    }
+    else                            //松开
+    {
+        Key_RepeatCnt = 0;
     }
 
-    if (Key_Down == 2)
-    {
-        Angle_PID.Kp -= 0.1;
-        //Motor_Temp -= 5;
-        //Angle_PID.Kd -= 1;
-    }
-
-    if (Key_Down == 3)
-    {
-        //Angle_PID.Kp += 0.1;
-        //Motor_Temp += 1;
-        Angle_PID.Kd += 0.01;
-    }
-
-    if (Key_Down == 4)
-    {
-        //Angle_PID.Kp -= 0.1;
-        //Motor_Temp -= 1;
-        Angle_PID.Kd += 0.001;
-    }
-
-    if (Key_Down == 5)
-    {
-        /*
-        if (TFT_State)
-            TFT_State = 0;
-        else
-            TFT_State = 1;
-        */
-        Motor_Temp += 1;
-        Motor_SetDuty(PWM_L,Motor_Temp);
-         Motor_SetDuty(PWM_R,Motor_Temp);
-    }
-
-        
+    Key_Action(Key_Act);
 }
-

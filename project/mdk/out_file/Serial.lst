@@ -1,0 +1,197 @@
+C251 COMPILER V5.60.0,  Serial                                                             21/11/26  03:34:33  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE Serial
+OBJECT MODULE PLACED IN .\out_file\Serial.obj
+COMPILER INVOKED BY: D:\KEIL\C251\BIN\C251.EXE ..\code\Serial.c LARGE ROM(HUGE) WARNINGLEVEL(3) OPTIMIZE(0,SIZE) BROWSE 
+                    -INCDIR(..\..\libraries\zf_common;..\..\libraries\zf_components;..\..\libraries\zf_device;..\..\libraries\zf_driver;..\us
+                    -er;..\code;..\..\libraries\zf_components\stc32g_usb_lib;..\..\libraries\zf_components\seekfree_assistant) DEBUG PRINT(.\
+                    -out_file\Serial.lst) TABS(2) OBJECT(.\out_file\Serial.obj) 
+
+stmt  level    source
+
+    1          #include <zf_common_headfile.h>
+    2          #include "Serial.h"
+    3          #include "PID.h"
+    4          #include <stdarg.h>   // ±ØÐë¼ÓÕâ¸öÍ·ÎÄ¼þ£¬¿É±ä²ÎÊý
+    5          
+    6          fifo_struct uart_data_fifo = {0};
+    7          
+    8          void uart_rx_interrupt_handler (uint8 dat)
+    9          {
+   10   1      //    get_data = uart_read_byte(UART_INDEX);                                      // ½ÓÊÕÊý¾Ý while µÈ´ýÊ
+             -½ ²»½¨ÒéÔÚÖÐ¶ÏÊ¹ÓÃ
+   11   1          uart_query_byte(UART_INDEX, &dat);                                     // ½ÓÊÕÊý¾Ý ²éÑ¯Ê½ ÓÐÊý¾Ý»á·µ»
+             -Ø TRUE Ã»ÓÐÊý¾Ý»á·µ»Ø FALSE
+   12   1          fifo_write_buffer(&uart_data_fifo, &dat, 1);                           // ½«Êý¾ÝÐ´Èë fifo ÖÐ
+   13   1      }
+   14          
+   15          void UART5_Init()
+   16          {
+   17   1          uart_init(UART_INDEX,UART_BAUDRATE,UART_TX_PIN,UART_RX_PIN);
+   18   1        uart_rx_interrupt(UART_INDEX, ZF_ENABLE, uart_rx_interrupt_handler);                                   /
+             -/ ¿ªÆô UART_INDEX µÄ½ÓÊÕÖÐ¶Ï
+   19   1      
+   20   1      }
+   21          
+   22          #define PRINT_BUF_LEN 128
+   23          
+   24          // VOFA FireWater ·¢ËÍº¯Êý£¬Ò»´ÎÐÔ·¢ËÍÒ»×éPIDÊý¾Ý
+   25          void UART_Process(void)
+   26          {
+   27   1          char buf[128];
+   28   1          // ¸ñÊ½£ºKp,Ki,Error0,Actual,Target\r\n
+   29   1          sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
+   30   1                  LeftWheel_PID.Kp,
+   31   1                  LeftWheel_PID.Ki,
+   32   1                  LeftWheel_PID.Error0,
+   33   1                  LeftWheel_PID.Actual,
+   34   1                  LeftWheel_PID.Target);
+   35   1          uart_write_string(UART_INDEX, buf);
+   36   1      }
+   37          
+   38          uint16 Pow(uint16 x,uint16 y)
+   39          {
+   40   1          uint16 i = 0,Temp = 1;
+   41   1          for (i = 0;i < y;i++)
+   42   1          {
+   43   2              Temp *= x;
+   44   2          }
+   45   1      
+   46   1          return Temp;
+   47   1      }
+   48          
+   49          void Change_LeftKp(float Kp_After)
+   50          {
+   51   1          LeftWheel_PID.Kp = Kp_After;
+   52   1      }
+   53          
+C251 COMPILER V5.60.0,  Serial                                                             21/11/26  03:34:33  PAGE 2   
+
+   54          void Change_LeftKi(float Ki_After)
+   55          {
+   56   1          LeftWheel_PID.Ki = Ki_After;
+   57   1      }
+   58          
+   59          void Change_LeftKd(float Kd_After)
+   60          {
+   61   1          LeftWheel_PID.Kd = Kd_After;
+   62   1      }
+   63          
+   64          uint8       uart_get_data[64] = {0};                        // ´®¿Ú½ÓÊÕÊý¾Ý»º³åÇø
+   65          uint8       fifo_get_data[64] = {0};                        // fifo Êä³ö¶Á³ö»º³åÇø
+   66          uint32      fifo_data_count = 0;                            // fifo Êý¾Ý¸öÊý
+   67          void UART_ReData_Process()
+   68          {
+   69   1              uint16 re_count = 0,integer_count = 0,decimal_count = 0,Point_Pos = 3,_n_Point = 0;
+   70   1              uint16 re_integer = 0,re_decimal = 0;
+   71   1              uint8 re_state = 0;
+   72   1              uint8 i = 0;
+   73   1              float Num = 0;
+   74   1      
+   75   1              fifo_data_count = fifo_used(&uart_data_fifo);                           // ²é¿´ fifo ÊÇ·ñÓÐÊý¾Ý
+   76   1              if(fifo_data_count != 0)                                                // ¶ÁÈ¡µ½Êý¾ÝÁË
+   77   1              {
+   78   2                  // ÎªÁË·ÀÖ¹ÔÚ¶ÁÈ¡FIFOµÄÊ±ºò£¬ÓÖÐ´ÈëFIFO£¬ÕâÀï¹Ø±Õ×ÜÖÐ¶Ï¡£
+   79   2                  interrupt_global_disable();
+   80   2                  fifo_read_buffer(&uart_data_fifo, fifo_get_data, &fifo_data_count, FIFO_READ_AND_CLEAN);    /
+             -/ ½« fifo ÖÐÊý¾Ý¶Á³ö²¢Çå¿Õ fifo ¹ÒÔØµÄ»º³å
+   81   2                  interrupt_global_enable();
+   82   2      
+   83   2                      switch (re_state)
+   84   2                      {
+   85   3                      case 0:
+   86   3                          if (fifo_get_data[0] == 'K' && fifo_get_data[1] == 'p')
+   87   3                              re_state = 1;
+   88   3                          if (fifo_get_data[0] == 'K' && fifo_get_data[1] == 'i')
+   89   3                              re_state = 1;
+   90   3                          if (fifo_get_data[0] == 'K' && fifo_get_data[1] == 'd')
+   91   3                              re_state = 1;
+   92   3                      break;
+   93   3      
+   94   3                      case 1:             //Kp102.45
+   95   3                              //ÕÒµ½Ð¡ÊýµãµÄÎ»ÖÃ
+   96   3                              for (Point_Pos = 3;Point_Pos < fifo_data_count - 3;Point_Pos++)
+   97   3                              {
+   98   4                                  if (fifo_get_data[Point_Pos] == '.')
+   99   4                                      break;
+  100   4                              }
+  101   3      
+  102   3                              //ÕÒµ½\nµÄÎ»ÖÃ
+  103   3                              for (_n_Point = 2;_n_Point < fifo_data_count - 2;_n_Point++)
+  104   3                              {
+  105   4                                  if (fifo_get_data[_n_Point] == '\n')
+  106   4                                      break;
+  107   4                              }
+  108   3      
+  109   3                              if (_n_Point > Point_Pos)
+  110   3                              {
+  111   4                                  for (i = 0;i < Point_Pos - 2;i++)
+  112   4                                  {
+  113   5                                      re_integer += (fifo_get_data[2 + i] - '0') * Pow(10,Point_Pos - 3 - i);
+  114   5                                  }
+  115   4      
+  116   4                                  for (i = 0;i < fifo_data_count - Point_Pos - 1;i++)
+  117   4                                  {
+  118   5                                      re_decimal += (fifo_get_data[Point_Pos + 1 + i] - '0') * Pow(10,fifo_data
+C251 COMPILER V5.60.0,  Serial                                                             21/11/26  03:34:33  PAGE 3   
+
+             -_count - Point_Pos - 2 - i);
+  119   5                                  }
+  120   4      
+  121   4                                  Num = (float)re_integer + ((float)re_decimal / pow(10,fifo_data_count - Point
+             -_Pos - 1));
+  122   4      
+  123   4                                  if (fifo_get_data[1] == 'p')
+  124   4                                      Change_LeftKp(Num);
+  125   4                                  if (fifo_get_data[1] == 'i')
+  126   4                                      Change_LeftKi(Num);
+  127   4                                  if (fifo_get_data[1] == 'd')
+  128   4                                      Change_LeftKd(Num);
+  129   4                              }
+  130   3                      break;
+  131   3                      }
+  132   2                  // uart_write_string(UART_INDEX, "UART get data:");                     // Êä³ö²âÊÔÐÅÏ¢
+  133   2                  // uart_write_buffer(UART_INDEX, fifo_get_data, (uint16)fifo_data_count);       // ½«¶ÁÈ¡µ½µÄ
+             -Êý¾Ý·¢ËÍ³öÈ¥
+  134   2                  // uart_write_string(UART_INDEX, "\r\n");                               // Êä³ö²âÊÔÐÅÏ¢
+  135   2              }
+  136   1      
+  137   1      }
+  138          
+  139          
+  140          
+  141          // void UART_Process()
+  142          // {
+  143          //     u_printf(UART_INDEX,"Kp:%f,Ki:%f,Error0:%f,Actual:%f,Target:%f",
+  144          //         LeftWheel_PID.Kp,
+  145          //         LeftWheel_PID.Ki,
+  146          //         LeftWheel_PID.Error0,
+  147          //         LeftWheel_PID.Actual,
+  148          //         LeftWheel_PID.Target);
+  149          // }
+  150          
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =      1293     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =       324     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =       202     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

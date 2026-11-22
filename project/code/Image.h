@@ -35,7 +35,13 @@
 void Image_Init(void);
 void Image_Process(void);
 
+extern uint8 LeftLine_StartX,RightLine_StartX;
+extern uint8 LeftLine_StartY,RightLine_StartY;
+
+extern int16 LeftLinePoint[PointNum][2],RightLinePoint[PointNum][2];
 extern int16 MiddleLinePoint[PointNum][2];
 extern uint8 TFT_State;
+
+extern uint8 mt9v03x_image_Compress[GrayImage_Height][GrayImage_Wide];
 
 #endif

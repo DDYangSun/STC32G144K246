@@ -11,7 +11,7 @@ uint8 LeftLine_StartX = 0,RightLine_StartX = 255;                               
 uint8 LeftLine_StartY = GrayImage_Height - 1,RightLine_StartY = GrayImage_Height - 1;                                //左右边界点
 uint8 LeftFlag = 0,RightFlag = 0;                                           //左右边线是否在最底部搜到线
 
-uint8 TFT_State = 0;
+uint8 TFT_State = 1;
 
 
 //初始化

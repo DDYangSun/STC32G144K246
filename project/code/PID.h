@@ -19,9 +19,12 @@ typedef struct {		//定义PID结构体变量类型
 } PID_t;
 
 void PID_Init(PID_t *p);
-void PID_Update(PID_t *p);
+void PID_Update(PID_t *p,uint8 PID_Select);
 void Angle_PID_Process();
+void LeftWheel_PID_Process();
 
 extern PID_t Angle_PID;
+extern PID_t LeftWheel_PID;
+
 
 #endif

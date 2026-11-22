@@ -51,6 +51,8 @@
 ".\out_file\Key.obj",
 ".\out_file\PID.obj",
 ".\out_file\Motor.obj",
+".\out_file\Serial.obj",
+".\out_file\Element.obj",
 ".\out_file\isr.obj",
 ".\out_file\main.obj" 
 TO ".\out_file\SEEKFREE" 
