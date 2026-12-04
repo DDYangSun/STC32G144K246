@@ -1,4 +1,4 @@
-C251 COMPILER V5.60.0,  Element                                                            21/11/26  18:39:05  PAGE 1   
+C251 COMPILER V5.60.0,  Element                                                            03/12/26  00:38:25  PAGE 1   
 
 
 C251 COMPILER V5.60.0, COMPILATION OF MODULE Element
@@ -66,7 +66,7 @@ stmt  level    source
    54   1          int16 dx;
    55   1          FirstK = (SidePoint[4][1] - SidePoint[0][1]) / (SidePoint[4][0] - SidePoint[0][0]);
    56   1          for (i = 1;i < 10;i++)
-C251 COMPILER V5.60.0,  Element                                                            21/11/26  18:39:05  PAGE 2   
+C251 COMPILER V5.60.0,  Element                                                            03/12/26  00:38:25  PAGE 2   
 
    57   1          {
    58   2              dx = (SidePoint[4 * i + 4][0] - SidePoint[4 * i][0]);
@@ -134,7 +134,7 @@ stmt  level    source
   118          
   119          /* 这个逻辑不合理，圆环不一定是在边界开始处想上找能找到白黑白
   120          //寻找白黑白的初始白点
-C251 COMPILER V5.60.0,  Element                                                            21/11/26  18:39:05  PAGE 3   
+C251 COMPILER V5.60.0,  Element                                                            03/12/26  00:38:25  PAGE 3   
 
   121          void FindWBW_InitPoint(uint8 GrayImageArr[GrayImage_Height][GrayImage_Wide],uint8 StartX,uint8 StartY,uin
              -t8 *x,uint8 *y)                 //初始点为边线起始点的左右一点
@@ -202,7 +202,7 @@ stmt  level    source
   181   1      
   182   1          return IsWBW_Flag;
   183   1      }
-C251 COMPILER V5.60.0,  Element                                                            21/11/26  18:39:05  PAGE 4   
+C251 COMPILER V5.60.0,  Element                                                            03/12/26  00:38:25  PAGE 4   
 
   184          
   185          void Circular_Process()

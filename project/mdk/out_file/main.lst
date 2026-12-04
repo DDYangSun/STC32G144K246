@@ -1,4 +1,4 @@
-C251 COMPILER V5.60.0,  main                                                               22/11/26  22:49:09  PAGE 1   
+C251 COMPILER V5.60.0,  main                                                               03/12/26  00:38:25  PAGE 1   
 
 
 C251 COMPILER V5.60.0, COMPILATION OF MODULE main
@@ -17,14 +17,14 @@ stmt  level    source
     5          #include "Key.h"
     6          #include "Serial.h"
     7          #include "Element.h"
-    8          
-    9          uint8 i = 0;
-   10          void main(void)
-   11          {
-   12   1          clock_init(SYSTEM_CLOCK_96M);                   // 时钟配置及系统初始化<务必保留>
-   13   1          debug_init();                                   // 调试串口信息初始化
-   14   1          Hardware_Init();
-   15   1          Servo_Ctrl_Angle(95);
+    8          #include "Motor.h"
+    9          
+   10          uint8 i = 0;
+   11          void main(void)
+   12          {
+   13   1          clock_init(SYSTEM_CLOCK_96M);                   // 时钟配置及系统初始化<务必保留>
+   14   1          debug_init();                                   // 调试串口信息初始化
+   15   1          Hardware_Init();
    16   1          TFT_State = 0;                                  //控制是否显示图像
    17   1          while(1)
    18   1          {
@@ -39,20 +39,19 @@ stmt  level    source
    27   2              if (mt9v03x_finish_flag)
    28   2              {
    29   3                  Image_Process();                        //图像处理
-   30   3                  // Servo_Process();                        //角度环
-   31   3                  
-   32   3                  mt9v03x_finish_flag = 0;
-   33   3                  FPS++;
-   34   3              }
-   35   2          }
-   36   1      }
-   37          
+   30   3                  Servo_Process();                        //角度环
+   31   3                  mt9v03x_finish_flag = 0;
+   32   3                  FPS++;
+   33   3              }
+   34   2          }
+   35   1      }
+   36          
 
 
 Module Information          Static   Overlayable
 ------------------------------------------------
   code size            =    ------     ------
-  ecode size           =       129     ------
+  ecode size           =       127     ------
   data size            =    ------     ------
   idata size           =    ------     ------
   pdata size           =    ------     ------
@@ -67,9 +66,9 @@ Module Information          Static   Overlayable
   huge data size       =    ------     ------
   const size           =    ------     ------
   hconst size          =         8     ------
-C251 COMPILER V5.60.0,  main                                                               22/11/26  22:49:09  PAGE 2   
-
 End of Module Information.
+
+C251 COMPILER V5.60.0,  main                                                               03/12/26  00:38:25  PAGE 2   
 
 
 C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

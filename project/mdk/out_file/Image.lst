@@ -1,4 +1,4 @@
-C251 COMPILER V5.60.0,  Image                                                              21/11/26  03:36:21  PAGE 1   
+C251 COMPILER V5.60.0,  Image                                                              03/12/26  00:38:24  PAGE 1   
 
 
 C251 COMPILER V5.60.0, COMPILATION OF MODULE Image
@@ -66,7 +66,7 @@ stmt  level    source
    50          // ∑µªÿ≤Œ ˝     void
    51          // ±∏◊¢–≈œ¢     √ø÷°Õ≥º∆«∞±ÿ–Î«Â¡„£ª188 * 120 ±‰≥… 94 * 60
    52          //-------------------------------------------------------------------------------------------------------
-C251 COMPILER V5.60.0,  Image                                                              21/11/26  03:36:21  PAGE 2   
+C251 COMPILER V5.60.0,  Image                                                              03/12/26  00:38:24  PAGE 2   
 
              -------------
    53          void GrayImage_Compress_94_60(uint8 GrayImage[MT9V03X_H][MT9V03X_W], uint8 GrayImage_Compress[MT9V03X_H /
@@ -134,7 +134,7 @@ stmt  level    source
   114                  for (j = 1; j < GrayImage_Wide - 1; j++)
   115                  {
   116                      img[i][j] = FilterTemp[i][j];
-C251 COMPILER V5.60.0,  Image                                                              21/11/26  03:36:21  PAGE 3   
+C251 COMPILER V5.60.0,  Image                                                              03/12/26  00:38:24  PAGE 3   
 
   117                  }
   118              }
@@ -202,7 +202,7 @@ stmt  level    source
   176   4                      Count++;
   177   4                  }
   178   3                  else
-C251 COMPILER V5.60.0,  Image                                                              21/11/26  03:36:21  PAGE 4   
+C251 COMPILER V5.60.0,  Image                                                              03/12/26  00:38:24  PAGE 4   
 
   179   3                  {
   180   4                      break;
@@ -270,7 +270,7 @@ stmt  level    source
   238   3                  {
   239   4                      break;
   240   4                  }
-C251 COMPILER V5.60.0,  Image                                                              21/11/26  03:36:21  PAGE 5   
+C251 COMPILER V5.60.0,  Image                                                              03/12/26  00:38:24  PAGE 5   
 
   241   3              }
   242   2          }
@@ -338,7 +338,7 @@ stmt  level    source
   303   3      
   304   3                  if (mt9v03x_image[y1][x1] == 255 && mt9v03x_image[y0][x0] == 0)
   305   3                  {
-C251 COMPILER V5.60.0,  Image                                                              21/11/26  03:36:21  PAGE 6   
+C251 COMPILER V5.60.0,  Image                                                              03/12/26  00:38:24  PAGE 6   
 
   306   4                      found = 1;
   307   4                      break;
@@ -406,7 +406,7 @@ stmt  level    source
   368   3              }
   369   2          }
   370   1      
-C251 COMPILER V5.60.0,  Image                                                              21/11/26  03:36:21  PAGE 7   
+C251 COMPILER V5.60.0,  Image                                                              03/12/26  00:38:24  PAGE 7   
 
   371   1          //‘™Àÿ1
   372   1          //◊Û±ﬂœﬂ≈ˆµΩ◊Ó”“≤‡≤¢«“”“±ﬂ√ªÀ—µΩ±ﬂœﬂ£®º”…œ◊Û±ﬂœﬂæ‡¿Î”“±ﬂµƒ≤Ó÷µµƒ»˝∑÷÷Æ∂˛£¨»Áπ˚≥¨π˝¡Àœ‘ æ«¯”Ú£¨∫Û√Êµƒæ
@@ -474,7 +474,7 @@ stmt  level    source
   427   2          }
   428   1      }
   429          
-C251 COMPILER V5.60.0,  Image                                                              21/11/26  03:36:21  PAGE 8   
+C251 COMPILER V5.60.0,  Image                                                              03/12/26  00:38:24  PAGE 8   
 
   430          //∞À¡⁄”ÚÀ„∑®—∞’“±ﬂœﬂ
   431          void FindBoundary_EightNeighborhood(uint8 mt9v03x_image_Eight[GrayImage_Height][GrayImage_Wide])
@@ -542,7 +542,7 @@ stmt  level    source
              -Wide / 2, GrayImage_Height / 2, 0);
                
                    #endif        
-C251 COMPILER V5.60.0,  Image                                                              21/11/26  03:36:21  PAGE 9   
+C251 COMPILER V5.60.0,  Image                                                              03/12/26  00:38:24  PAGE 9   
 
   482   1      
   483   1          /*µ˜ ‘¥ÛΩÚ∑®„–÷µ

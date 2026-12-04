@@ -44,6 +44,5 @@ void RightWheel_PID_Process();
 
 extern PID_t Angle_PID;
 extern PID_Inc LeftWheel_PID,RightWheel_PID;
-extern float LeftPID_Target,RightPID_Target;
 
 #endif

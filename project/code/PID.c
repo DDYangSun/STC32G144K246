@@ -14,7 +14,6 @@
 void PID_Init(PID_t *p)
 {
 	/*把PID表示状态的参数清零，避免之前遗留的参数对本次启动造成影响*/
-	p->Target = 0;
 	p->Actual = 0;
 	p->Out = 0;
 	p->Error0 = 0;
@@ -95,16 +94,16 @@ PID_t Angle_PID =
 	0,						//实际值，从传感器读取
 	0,						//输出值，作用于执行器
 	
-	1,						//比例项权重
+	1.3,						//比例项权重
 	0,						//积分项权重
-	0,						//微分项权重
+	2,						//微分项权重
 	
 	0,						//本次误差
 	0,						//上次误差
 	0,						//误差积分
 	
-	16,						//输出限幅的最大值
-	-16,					//输出限幅的最小值
+	18,						//输出限幅的最大值
+	-18,					//输出限幅的最小值
 };
 
 #define Middle_PointNum			10
@@ -189,7 +188,6 @@ void Angle_PID_Process()
 
 // -----------------------------------------左后轮速度环-----------------------------------------------------
 uint16 LeftWheel_V = 0,RightWheel_V = 0;
-float LeftPID_Target = 0;
 /*
 PID_t LeftWheel_PID =
 {
@@ -217,21 +215,20 @@ PID_Inc LeftWheel_PID =
 	0,	
 	0,			//输出值，作用于执行器
 	
-	4.5,			//比例项权重
-	0.5,			//积分项权重
+	9.9,			//比例项权重
+	2.5,			//积分项权重
 	0,			//微分项权重
 	
 	0,		//本次误差
 	0,		//上次误差
 	0,		//前两次误差
 	
-	10000,		//输出限幅的最大值
-	-10000,		//输出限幅的最小值
+	5000,		//输出限幅的最大值
+	0,		//输出限幅的最小值
 };
 
 void LeftWheel_PID_Process()
 {
-	LeftWheel_PID.Target = LeftPID_Target;
 	LeftWheel_PID.Actual = Encoder_LeftCnt;
 	PID_Increase(&LeftWheel_PID);
 
@@ -241,8 +238,6 @@ void LeftWheel_PID_Process()
 // -----------------------------------------左后轮速度环-----------------------------------------------------
 
 // -----------------------------------------右后轮速度环-----------------------------------------------------
-float RightPID_Target = 0;
-
 PID_Inc RightWheel_PID =
 {		
 	0,		//目标值，由用户设定
@@ -250,21 +245,20 @@ PID_Inc RightWheel_PID =
 	0,	
 	0,			//输出值，作用于执行器
 	
-	3.5,			//比例项权重
-	0.58,			//积分项权重
+	9.9,			//比例项权重
+	2.5,			//积分项权重
 	0,			//微分项权重
 	
 	0,		//本次误差
 	0,		//上次误差
 	0,		//前两次误差
 	
-	10000,		//输出限幅的最大值
-	-10000,		//输出限幅的最小值
+	5000,		//输出限幅的最大值
+	0,		//输出限幅的最小值
 };
 
 void RightWheel_PID_Process()
 {
-	RightWheel_PID.Target = RightPID_Target;
 	RightWheel_PID.Actual = Encoder_RightCnt;
 	PID_Increase(&RightWheel_PID);
 

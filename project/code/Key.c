@@ -7,7 +7,7 @@
 #include "Element.h"
 
 /*
-    À¶ÇÅ±­´óµÜ×ÓÀ´Ò²£¡£¡£¡£¡
+    è“æ¡¥æ¯å¤§å¼Ÿå­æ¥ä¹Ÿï¼ï¼ï¼ï¼
 */
 
 #define Key_1               IO_PB0
@@ -16,7 +16,7 @@
 #define Key_4               IO_PB3
 #define Key_5               IO_PB4
 
-uint8 Key_Slow = 0;                 //°´¼ü»ºËÙ
+uint8 Key_Slow = 0;                 //æŒ‰é”®ç¼“é€Ÿ
 
 uint8 Key_Value = 0,Key_Old = 0;
 uint8 Key_Down = 0,Key_Up = 0;
@@ -75,41 +75,40 @@ void Key_Action(uint8 Key_Act)
         // K_Threshold += 10;
     }
 
-    if (Key_Act == 4)
+    if (Key_Act	 == 4)
     {
-        LeftWheel_PID.Ki += 0.1;
-        if (LeftWheel_PID.Ki <= 0)      LeftWheel_PID.Ki = 0;    
-        TFT_State = !TFT_State;
+        PID_Init(&LeftWheel_PID);
+        PID_Init(&RightWheel_PID);
     }
 
     if (Key_Act == 5)
     {
-        LeftPID_Target += 100;
-        RightPID_Target += 100;
         PID_Init(&LeftWheel_PID);
         PID_Init(&RightWheel_PID);
+        LeftWheel_PID.Target += 100;
+        RightWheel_PID.Target += 100;
     }
 }
 
 void Key_Process()
 {
-    static uint8 Key_RepeatCnt = 0;     //°´×¡¼ÆÊ±£¬ÓÃÀ´×öÁ¬·¢
+    static uint8 Key_RepeatCnt = 0;     //æŒ‰ä½è®¡æ—¶ï¼Œç”¨æ¥åšè¿å‘
     uint8 Key_Act = 0;
 
     if (Key_Slow != 0)      return;
     Key_Slow = 1;
 
     Key_Value = Key_Read();
-    Key_Down = Key_Value & (Key_Value ^ Key_Old);                   //ÈÎºÎÊıÒì»ò0¶¼Îª×Ô¼º£¬Òò´ËÀ¨ºÅÄÚµÃµ½×Ô¼º£¬¡°Óë¡±ÉÏ×Ô¼º»òÕß¶Ô0¡°È¡·´¡±£¨1111 1111£©Ò²Îª×Ô¼º£¬ÓĞÃ»ÓĞ~´¿¿´Key_ValueµÄÖµ
+    Key_Down = Key_Value & (Key_Value ^ Key_Old);                   //ä»»ä½•æ•°å¼‚æˆ–0éƒ½ä¸ºè‡ªå·±ï¼Œå› æ­¤æ‹¬å·å†…å¾—åˆ°è‡ªå·±ï¼Œâ€œä¸â€ä¸Šè‡ªå·±æˆ–è€…å¯¹0â€œå–åâ€ï¼ˆ1111 1111ï¼‰ä¹Ÿä¸ºè‡ªå·±ï¼Œæœ‰æ²¡æœ‰~çº¯çœ‹Key_Valueçš„å€¼
     Key_Up = ~Key_Value & (Key_Value ^ Key_Old);
     Key_Old = Key_Value;
 
-    if (Key_Down != 0)              //¸Õ°´ÏÂ£ºÁ¢¿ÌÏìÓ¦Ò»´Î
+    if (Key_Down != 0)              //åˆšæŒ‰ä¸‹ï¼šç«‹åˆ»å“åº”ä¸€æ¬¡
     {
         Key_Act = Key_Down;
         Key_RepeatCnt = 0;
     }
-    else if (Key_Value != 0)        //Ò»Ö±°´×Å£º³¬¹ıÑÓÊ±ºóÁ¬·¢
+    else if (Key_Value != 0)        //ä¸€ç›´æŒ‰ç€ï¼šè¶…è¿‡å»¶æ—¶åè¿å‘
     {
         if (Key_RepeatCnt < 255)    Key_RepeatCnt++;
 
@@ -119,7 +118,7 @@ void Key_Process()
             Key_Act = Key_Value;
         }
     }
-    else                            //ËÉ¿ª
+    else                            //æ¾å¼€
     {
         Key_RepeatCnt = 0;
     }

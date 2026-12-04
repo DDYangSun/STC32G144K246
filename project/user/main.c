@@ -5,6 +5,7 @@
 #include "Key.h"
 #include "Serial.h"
 #include "Element.h"
+#include "Motor.h"
 
 uint8 i = 0;
 void main(void)
@@ -12,7 +13,6 @@ void main(void)
     clock_init(SYSTEM_CLOCK_96M);                   // 时钟配置及系统初始化<务必保留>
     debug_init();                                   // 调试串口信息初始化
     Hardware_Init();
-    Servo_Ctrl_Angle(95);
     TFT_State = 0;                                  //控制是否显示图像
     while(1)
     {
@@ -27,8 +27,7 @@ void main(void)
         if (mt9v03x_finish_flag)
         {
             Image_Process();                        //图像处理
-            // Servo_Process();                        //角度环
-            
+            Servo_Process();                        //角度环
             mt9v03x_finish_flag = 0;
             FPS++;
         }

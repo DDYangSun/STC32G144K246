@@ -1,6 +1,7 @@
 #include <zf_common_headfile.h>
 #include "Serial.h"
 #include "PID.h"
+#include "Motor.h"
 #include <stdarg.h>   // 必须加这个头文件，可变参数
 
 uint8       uart_get_data[64] = {0};                        // 串口接收数据缓冲区
@@ -30,8 +31,8 @@ static serial_param_struct Serial_ParamList[] =
     {"AngleKi", &Angle_PID.Ki},
     {"AngleKd", &Angle_PID.Kd},
     {"AngleTarget", &Angle_PID.Target},                     // 角度环目标值
-    {"LeftSpeedTarget", &LeftPID_Target},                       // 左轮目标值（PID.c 中每 20ms 用它刷新 LeftWheel_PID.Target）
-    {"RightSpeedTarget", &RightPID_Target},                 // 右轮目标值（PID.c 中每 20ms 用它刷新 RightWheel_PID.Target）
+    {"LeftSpeedTarget", &LeftWheel_PID.Target},                       // 左轮目标值（PID.c 中每 20ms 用它刷新 LeftWheel_PID.Target）
+    {"RightSpeedTarget", &RightWheel_PID.Target},                 // 右轮目标值（PID.c 中每 20ms 用它刷新 RightWheel_PID.Target）
 };
 
 #define SERIAL_PARAM_NUM    (sizeof(Serial_ParamList) / sizeof(Serial_ParamList[0]))
@@ -54,25 +55,30 @@ void UART5_Init()
 // VOFA FireWater 发送函数，一次性发送一组PID数据
 void UART_Process(void)
 {
-    char buf[128];
+    static char buf[PRINT_BUF_LEN];                         // 放静态区，避免 128 字节占用 8051 栈
     // 格式：Kp,Ki,Error0,Actual,Target\r\n
 
-    // sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
-    //         LeftWheel_PID.Kp,
-    //         LeftWheel_PID.Ki,
-    //         LeftWheel_PID.Error0,
-    //         LeftWheel_PID.Actual,
-    //         LeftWheel_PID.Target,
-    //         LeftWheel_PID.Out);
-
     sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
-            RightWheel_PID.Kp,
-            RightWheel_PID.Ki,
-            RightWheel_PID.Error0,
-            RightWheel_PID.Actual,
-            RightWheel_PID.Target,
-            RightWheel_PID.Out);
+            LeftWheel_PID.Kp,
+            LeftWheel_PID.Ki,
+            LeftWheel_PID.Error0,
+            LeftWheel_PID.Actual,
+            LeftWheel_PID.Target,
+            LeftWheel_PID.Out);
+
+    // sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
+    //         RightWheel_PID.Kp,
+    //         RightWheel_PID.Ki,
+    //         RightWheel_PID.Error0,
+    //         RightWheel_PID.Actual,
+    //         RightWheel_PID.Target,
+    //         RightWheel_PID.Out);
     uart_write_string(UART_INDEX, buf);
+
+    // sprintf(buf, "%d\r\n",
+    //         Encoder_RightCnt);
+
+    // uart_write_string(UART_INDEX, buf);
 }
 
 // 将字符串转换成浮点数，成功返回 1，格式非法返回 0

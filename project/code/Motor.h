@@ -4,6 +4,8 @@
 //电机
 #define PWM_L               ( PWMB_CH2_P75 )
 #define PWM_R               ( PWMB_CH4_P77 )
+#define Dir_L               ( IO_P76 )
+#define Dir_R               ( IO_P74 )
 
 #define ENCODER_Right                 	(PWMA_ENCODER)              // 带方向编码器对应使用的编码器接口 
 #define Right_CH1                    	(PWMA_ENCODER_CH1P_P60)     // PULSE 对应的引脚

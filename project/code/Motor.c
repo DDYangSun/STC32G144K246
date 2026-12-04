@@ -7,10 +7,8 @@ void Motor_Init()
 {
     pwm_init(PWM_L, 17000, 0);               	// PWM 通道 L1 初始化频率 17KHz 占空比初始为 0
     pwm_init(PWM_R, 17000, 0);               	// PWM 通道 L1 初始化频率 17KHz 占空比初始为 0
-    gpio_init(IO_P74, GPO, 0, GPO_PUSH_PULL);   //左轮方向IO初始化
-    gpio_init(IO_P76, GPO, 1, GPO_PUSH_PULL);   //右轮方向IO初始化
-    //Motor_SetDuty(PWM_L,0);
-    // Motor_SetDuty(PWM_R,0);
+    gpio_init(Dir_L, GPO, 1, GPO_PUSH_PULL);   //左轮方向IO初始化
+    gpio_init(Dir_R, GPO, 0, GPO_PUSH_PULL);   //右轮方向IO初始化
 }
 
 //设置占空比
@@ -21,13 +19,13 @@ void Motor_SetDuty(pwm_channel_enum pin,int16 duty)
 
     if (pin == PWM_L)
     {
-        Dir_IO = IO_P74;
-        Dir_Dat = 0;
+        Dir_IO = Dir_L;
+        Dir_Dat = 1;
     }
     else if (pin == PWM_R)
     {
-        Dir_IO = IO_P76;
-        Dir_Dat = 1;
+        Dir_IO = Dir_R;
+        Dir_Dat = 0;
     }
 
     if (duty > 0)

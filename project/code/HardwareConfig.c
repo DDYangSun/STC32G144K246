@@ -11,7 +11,7 @@
 uint16 FPS = 0;
 uint8 FPS_Flag = 0;
 
-uint8 TIM0_ShowTFTData = 0;                     //TFTÏÔÊ¾±êÖ¾Î»
+uint8 TIM0_ShowTFTData = 0;                     //TFTæ˜¾ç¤ºæ ‡å¿—ä½
 
 void Hardware_Debug_Init()
 {
@@ -24,17 +24,17 @@ void Hardware_Debug_Init()
 
 void Hardware_Init(void)
 {
-    Key_Init();                             //°´¼ü³õÊ¼»¯
-    //Image_Init();                           //Í¼ÏñÏÔÊ¾³õÊ¼»¯
-    tft180_init();                          //tft180³õÊ¼»¯
-    //mt9v03x_init();                         //ÉãÏñÍ·³õÊ¼»¯£º·µ»ØÖµÎª0Ôò³É¹¦¡¢·Ç0ÔòÊ§°Ü£¨ÕâÀï²»´¦Àí£©
-    Servo_Init();                           //¶æ»ú³õÊ¼»¯
-    Motor_Init();                           //µç»ú³õÊ¼»¯
-    Encoder_Init();                         //±àÂëÆ÷³õÊ¼»¯
-    UART5_Init();                            //´®¿Ú³õÊ¼»¯
-    Hardware_Debug_Init();                  //Ó²¼þµ÷ÊÔ³õÊ¼»¯
+    Key_Init();                             //æŒ‰é”®åˆå§‹åŒ–
+    Image_Init();                           //å›¾åƒæ˜¾ç¤ºåˆå§‹åŒ–
+    tft180_init();                          //tft180åˆå§‹åŒ–
+    mt9v03x_init();                         //æ‘„åƒå¤´åˆå§‹åŒ–ï¼šè¿”å›žå€¼ä¸º0åˆ™æˆåŠŸã€éž0åˆ™å¤±è´¥ï¼ˆè¿™é‡Œä¸å¤„ç†ï¼‰
+    Servo_Init();                           //èˆµæœºåˆå§‹åŒ–
+    Motor_Init();                           //ç”µæœºåˆå§‹åŒ–
+    Encoder_Init();                         //ç¼–ç å™¨åˆå§‹åŒ–
+    UART5_Init();                            //ä¸²å£åˆå§‹åŒ–
+    Hardware_Debug_Init();                  //ç¡¬ä»¶è°ƒè¯•åˆå§‹åŒ–
 
-    //¿ªÆô¶¨Ê±Æ÷0
+    //å¼€å¯å®šæ—¶å™¨0
     pit_ms_init(TIM0_PIT, 1, pit_TIM0);
 }
 
@@ -67,31 +67,31 @@ void TFT_ShowData()
     }
 }
 
-//¶¨Ê±Æ÷0µÄÖÐ¶Ï
+//å®šæ—¶å™¨0çš„ä¸­æ–­
 void pit_TIM0()
 {
-    static uint16 TIM0_Count_FPS = 0;                   //FPS¼ÆÊ±
-    static uint16 TIM0_Count_TFTShow = 0;               //±àÂëÆ÷¼ÆÊ±
-    static uint16 TIM0_Count_Encoder = 0;               //±àÂëÆ÷¼ÆÊ±
+    static uint16 TIM0_Count_FPS = 0;                   //FPSè®¡æ—¶
+    static uint16 TIM0_Count_TFTShow = 0;               //ç¼–ç å™¨è®¡æ—¶
+    static uint16 TIM0_Count_Encoder = 0;               //ç¼–ç å™¨è®¡æ—¶
 
-    //»ºËÙÏµÍ³
+    //ç¼“é€Ÿç³»ç»Ÿ
     if (++Key_Slow >= 10)       Key_Slow = 0;
 
-    //¼ÆËãÖ¡Êý
+    //è®¡ç®—å¸§æ•°
     if (++TIM0_Count_FPS >= 1000)
     {
         FPS_Flag = 1;
 		TIM0_Count_FPS = 0;
     }
 
-    // //TFTÏÔÊ¾Êý¾Ý
+    // //TFTæ˜¾ç¤ºæ•°æ®
     // if (++TIM0_Count_TFTShow >= 100)
     // {
     //     TIM0_ShowTFTData = 1;
     //     TIM0_Count_TFTShow = 0;
     // }
 
-    //±àÂëÆ÷¼ÆÊý
+    //ç¼–ç å™¨è®¡æ•°
     if (++TIM0_Count_Encoder >= 20)
     {
         Encoder_LeftCnt = -encoder_get_count(ENCODER_Left);
