@@ -50,43 +50,10 @@ uint8 Key_Read()
 
 void Key_Action(uint8 Key_Act)
 {
-    if (Key_Act == 1)
-    {
-        LeftWheel_PID.Kp += 1;
-        if (LeftWheel_PID.Kp <= 0)      LeftWheel_PID.Kp = 0;    
-        //Motor_Temp += 5;
-        //Angle_PID.Kd += 1;
-    }
-
-    if (Key_Act == 2)
-    {
-        LeftWheel_PID.Kp -= 1;
-        if (LeftWheel_PID.Kp <= 0)      LeftWheel_PID.Kp = 0;    
-        //Motor_Temp -= 5;
-        //Angle_PID.Kd -= 1;
-    }
-
-    if (Key_Act == 3)
-    {
-        // //Angle_PID.Kp += 0.1;
-        // //Motor_Temp += 1;
-        LeftWheel_PID.Kp += 0.1;
-        if (LeftWheel_PID.Ki <= 0)      LeftWheel_PID.Ki = 0;    
-        // K_Threshold += 10;
-    }
-
     if (Key_Act	 == 4)
     {
-        PID_Init(&LeftWheel_PID);
-        PID_Init(&RightWheel_PID);
-    }
-
-    if (Key_Act == 5)
-    {
-        PID_Init(&LeftWheel_PID);
-        PID_Init(&RightWheel_PID);
-        LeftWheel_PID.Target += 100;
-        RightWheel_PID.Target += 100;
+        PID_Init(&Wheel_PID_Right);
+        PID_Init(&Wheel_PID_Left);
     }
 }
 

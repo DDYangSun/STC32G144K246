@@ -1,4 +1,4 @@
-C251 COMPILER V5.60.0,  Key                                                                03/12/26  12:41:13  PAGE 1   
+C251 COMPILER V5.60.0,  Key                                                                04/12/26  22:45:44  PAGE 1   
 
 
 C251 COMPILER V5.60.0, COMPILATION OF MODULE Key
@@ -62,101 +62,62 @@ stmt  level    source
    50          
    51          void Key_Action(uint8 Key_Act)
    52          {
-   53   1          if (Key_Act == 1)
+   53   1          if (Key_Act  == 4)
    54   1          {
-   55   2              LeftWheel_PID.Kp += 1;
-   56   2              if (LeftWheel_PID.Kp <= 0)      LeftWheel_PID.Kp = 0;    
-C251 COMPILER V5.60.0,  Key                                                                03/12/26  12:41:13  PAGE 2   
+   55   2              PID_Init(&Wheel_PID_Right);
+*** WARNING C98 IN LINE 55 OF ..\code\Key.c: parameter 1: pointer to different objects
+C251 COMPILER V5.60.0,  Key                                                                04/12/26  22:45:44  PAGE 2   
 
-   57   2              //Motor_Temp += 5;
-   58   2              //Angle_PID.Kd += 1;
-   59   2          }
-   60   1      
-   61   1          if (Key_Act == 2)
-   62   1          {
-   63   2              LeftWheel_PID.Kp -= 1;
-   64   2              if (LeftWheel_PID.Kp <= 0)      LeftWheel_PID.Kp = 0;    
-   65   2              //Motor_Temp -= 5;
-   66   2              //Angle_PID.Kd -= 1;
-   67   2          }
-   68   1      
-   69   1          if (Key_Act == 3)
-   70   1          {
-   71   2              // //Angle_PID.Kp += 0.1;
-   72   2              // //Motor_Temp += 1;
-   73   2              LeftWheel_PID.Kp += 0.1;
-   74   2              if (LeftWheel_PID.Ki <= 0)      LeftWheel_PID.Ki = 0;    
-   75   2              // K_Threshold += 10;
-   76   2          }
-   77   1      
-   78   1          if (Key_Act  == 4)
-   79   1          {
-   80   2              PID_Init(&LeftWheel_PID);
-*** WARNING C98 IN LINE 80 OF ..\code\Key.c: parameter 1: pointer to different objects
-*** WARNING C91 IN LINE 80 OF ..\code\Key.c: '&': pointer to different objects
-   81   2              PID_Init(&RightWheel_PID);
-*** WARNING C98 IN LINE 81 OF ..\code\Key.c: parameter 1: pointer to different objects
-*** WARNING C91 IN LINE 81 OF ..\code\Key.c: '&': pointer to different objects
-   82   2          }
-   83   1      
-   84   1          if (Key_Act == 5)
-   85   1          {
-   86   2              PID_Init(&LeftWheel_PID);
-*** WARNING C98 IN LINE 86 OF ..\code\Key.c: parameter 1: pointer to different objects
-*** WARNING C91 IN LINE 86 OF ..\code\Key.c: '&': pointer to different objects
-   87   2              PID_Init(&RightWheel_PID);
-*** WARNING C98 IN LINE 87 OF ..\code\Key.c: parameter 1: pointer to different objects
-*** WARNING C91 IN LINE 87 OF ..\code\Key.c: '&': pointer to different objects
-   88   2              LeftWheel_PID.Target += 100;
-   89   2              RightWheel_PID.Target += 100;
-   90   2          }
-   91   1      }
-   92          
-   93          void Key_Process()
-   94          {
-   95   1          static uint8 Key_RepeatCnt = 0;     //按住计时，用来做连发
-   96   1          uint8 Key_Act = 0;
-   97   1      
-   98   1          if (Key_Slow != 0)      return;
-   99   1          Key_Slow = 1;
-  100   1      
-  101   1          Key_Value = Key_Read();
-  102   1          Key_Down = Key_Value & (Key_Value ^ Key_Old);                   //任何数异或0都为自己，因�
+*** WARNING C91 IN LINE 55 OF ..\code\Key.c: '&': pointer to different objects
+   56   2              PID_Init(&Wheel_PID_Left);
+*** WARNING C98 IN LINE 56 OF ..\code\Key.c: parameter 1: pointer to different objects
+*** WARNING C91 IN LINE 56 OF ..\code\Key.c: '&': pointer to different objects
+   57   2          }
+   58   1      }
+   59          
+   60          void Key_Process()
+   61          {
+   62   1          static uint8 Key_RepeatCnt = 0;     //按住计时，用来做连发
+   63   1          uint8 Key_Act = 0;
+   64   1      
+   65   1          if (Key_Slow != 0)      return;
+   66   1          Key_Slow = 1;
+   67   1      
+   68   1          Key_Value = Key_Read();
+   69   1          Key_Down = Key_Value & (Key_Value ^ Key_Old);                   //任何数异或0都为自己，因�
              -��括号内得到自己，“与”上自己或者对0“取反”（1111 1111）也为自己，有没有~纯看Key_Valu
              -e的值
-  103   1          Key_Up = ~Key_Value & (Key_Value ^ Key_Old);
-  104   1          Key_Old = Key_Value;
-  105   1      
-  106   1          if (Key_Down != 0)              //刚按下：立刻响应一次
-  107   1          {
-  108   2              Key_Act = Key_Down;
-  109   2              Key_RepeatCnt = 0;
-  110   2          }
-  111   1          else if (Key_Value != 0)        //一直按着：超过延时后连发
-  112   1          {
-C251 COMPILER V5.60.0,  Key                                                                03/12/26  12:41:13  PAGE 3   
-
-  113   2              if (Key_RepeatCnt < 255)    Key_RepeatCnt++;
-  114   2      
-  115   2              if (Key_RepeatCnt >= KEY_REPEAT_DELAY)
-  116   2              {
-  117   3                  Key_RepeatCnt = KEY_REPEAT_DELAY - KEY_REPEAT_PERIOD;
-  118   3                  Key_Act = Key_Value;
-  119   3              }
-  120   2          }
-  121   1          else                            //松开
-  122   1          {
-  123   2              Key_RepeatCnt = 0;
-  124   2          }
-  125   1      
-  126   1          Key_Action(Key_Act);
-  127   1      }
+   70   1          Key_Up = ~Key_Value & (Key_Value ^ Key_Old);
+   71   1          Key_Old = Key_Value;
+   72   1      
+   73   1          if (Key_Down != 0)              //刚按下：立刻响应一次
+   74   1          {
+   75   2              Key_Act = Key_Down;
+   76   2              Key_RepeatCnt = 0;
+   77   2          }
+   78   1          else if (Key_Value != 0)        //一直按着：超过延时后连发
+   79   1          {
+   80   2              if (Key_RepeatCnt < 255)    Key_RepeatCnt++;
+   81   2      
+   82   2              if (Key_RepeatCnt >= KEY_REPEAT_DELAY)
+   83   2              {
+   84   3                  Key_RepeatCnt = KEY_REPEAT_DELAY - KEY_REPEAT_PERIOD;
+   85   3                  Key_Act = Key_Value;
+   86   3              }
+   87   2          }
+   88   1          else                            //松开
+   89   1          {
+   90   2              Key_RepeatCnt = 0;
+   91   2          }
+   92   1      
+   93   1          Key_Action(Key_Act);
+   94   1      }
 
 
 Module Information          Static   Overlayable
 ------------------------------------------------
   code size            =    ------     ------
-  ecode size           =       694     ------
+  ecode size           =       407     ------
   data size            =    ------     ------
   idata size           =    ------     ------
   pdata size           =    ------     ------
@@ -174,4 +135,4 @@ Module Information          Static   Overlayable
 End of Module Information.
 
 
-C251 COMPILATION COMPLETE.  8 WARNING(S),  0 ERROR(S)
+C251 COMPILATION COMPLETE.  4 WARNING(S),  0 ERROR(S)

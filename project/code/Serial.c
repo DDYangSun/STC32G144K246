@@ -20,19 +20,21 @@ typedef struct
 }serial_param_struct;
 
 static serial_param_struct Serial_ParamList[] =
-{
-    {"LeftKp",      &LeftWheel_PID.Kp},                         // 左轮速度环
-    {"LeftKi",      &LeftWheel_PID.Ki},
-    {"LeftKd",      &LeftWheel_PID.Kd},
-    {"RightKp", &RightWheel_PID.Kp},                        // 右轮速度环（当前实际运行的环）
-    {"RightKi", &RightWheel_PID.Ki},
-    {"RightKd", &RightWheel_PID.Kd},
+{	
     {"AngleKp", &Angle_PID.Kp},                             // 舵机角度环
     {"AngleKi", &Angle_PID.Ki},
     {"AngleKd", &Angle_PID.Kd},
+    {"LeftKp", &Wheel_PID_Left.Kp},                             // 舵机角度环
+    {"LeftKi", &Wheel_PID_Left.Ki},
+    {"LeftKd", &Wheel_PID_Left.Kd},
+    {"RightKp", &Wheel_PID_Right.Kp},                             // 舵机角度环
+    {"RightKi", &Wheel_PID_Right.Ki},
+    {"RightKd", &Wheel_PID_Right.Kd},
+    {"WheelAngleKp", &WheelAngle_PID.Kp},
+    {"WheelAngleKi", &WheelAngle_PID.Ki},
+    {"WheelAngleKd", &WheelAngle_PID.Kd},
     {"AngleTarget", &Angle_PID.Target},                     // 角度环目标值
-    {"LeftSpeedTarget", &LeftWheel_PID.Target},                       // 左轮目标值（PID.c 中每 20ms 用它刷新 LeftWheel_PID.Target）
-    {"RightSpeedTarget", &RightWheel_PID.Target},                 // 右轮目标值（PID.c 中每 20ms 用它刷新 RightWheel_PID.Target）
+    {"BasicV", &BasicV}
 };
 
 #define SERIAL_PARAM_NUM    (sizeof(Serial_ParamList) / sizeof(Serial_ParamList[0]))
@@ -58,13 +60,10 @@ void UART_Process(void)
     static char buf[PRINT_BUF_LEN];                         // 放静态区，避免 128 字节占用 8051 栈
     // 格式：Kp,Ki,Error0,Actual,Target\r\n
 
-    sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
-            LeftWheel_PID.Kp,
-            LeftWheel_PID.Ki,
-            LeftWheel_PID.Error0,
-            LeftWheel_PID.Actual,
-            LeftWheel_PID.Target,
-            LeftWheel_PID.Out);
+    sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.1f\r\n",
+            LeftWheel_V,
+            RightWheel_V,
+            BasicV);
 
     // sprintf(buf, "%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\r\n",
     //         RightWheel_PID.Kp,

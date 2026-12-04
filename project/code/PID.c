@@ -3,8 +3,10 @@
 #include "Servo.h"
 #include "Image.h"
 #include "Motor.h"
+#include <STDLIB.H>
 
 //调PID其实只需要改Target,Actual,Kp,Ki,Kd即可
+uint16 AverageX = 0;
 
 /**
   * 函    数：PID初始化
@@ -21,39 +23,12 @@ void PID_Init(PID_t *p)
 	p->ErrorInt = 0;
 }
 
-void PID_Formular(PID_t *p,uint8 PID_Select)
+//位置式PID
+void PID_Pos(PID_t *p)
 {
-	if (PID_Select == 0)			//Angle_PID
-	{
-		p->Out = p->Kp * p->Error0
-			+ p->Ki * p->ErrorInt
-			+ p->Kd * (p->Error0 - p->Error1);
-	}
-	else if (PID_Select == 1)		//LeftWheel_PID
-	{
-		p->Out = p->Kp * p->Error0
-			+ p->Ki * p->ErrorInt * 0.1
-			+ p->Kd * (p->Error0 - p->Error1);
-	}
-	
-}
-
-/**
-  * 函    数：PID计算及结构体变量值更新
-  * 参    数：p 指定结构体的地址
-  * 返 回 值：无
-  */
-void PID_Update(PID_t *p,uint8 PID_Select)
-{
-	/*获取本次误差和上次误差*/
 	p->Error1 = p->Error0;					//获取上次误差
 	p->Error0 = p->Target - p->Actual;		//获取本次误差，目标值减实际值，即为误差值
 	
-	/*外环误差积分（累加）*/
-
-	/*如果Ki不为0，才进行误差积分，这样做的目的是便于调试*/
-	/*因为在调试时，我们可能先把Ki设置为0，这时积分项无作用，误差消除不了，误差积分会积累到很大的值*/
-	/*后续一旦Ki不为0，那么因为误差积分已经积累到很大的值了，这就导致积分项疯狂输出，不利于调试*/
 	if (p->Ki != 0)				//如果Ki不为0
 	{
 		p->ErrorInt += p->Error0;	//进行误差积分
@@ -63,11 +38,13 @@ void PID_Update(PID_t *p,uint8 PID_Select)
 		p->ErrorInt = 0;			//误差积分直接归0
 	}
 	
-	PID_Formular(p,PID_Select);
+	p->Out = p->Kp * p->Error0
+		+ p->Ki * p->ErrorInt
+		+ p->Kd * (p->Error0 - p->Error1);
 	
 	/*输出限幅*/
-	if (p->Out > p->OutMax) {p->Out = p->OutMax;}	//限制输出值最大为结构体指定的OutMax
-	if (p->Out < p->OutMin) {p->Out = p->OutMin;}	//限制输出值最小为结构体指定的OutMin
+	if (p->Out > p->OutMax) {p->Out = p->OutMax;}
+	if (p->Out < p->OutMin) {p->Out = p->OutMin;}
 }
 
 //增量式PID
@@ -176,22 +153,21 @@ uint16 Middle_AverageX(int16 MiddleLinePoint[PointNum][2])
 //PID
 void Angle_PID_Process()
 {
-	uint16 AverageX = 0;
-
 	// PID_Init();
 	AverageX = Middle_AverageX(MiddleLinePoint);
 	Angle_PID.Actual = AverageX;
-	PID_Update(&Angle_PID,0);
+	PID_Pos(&Angle_PID);
 	Angle_Set = SERVO_MiddlePos + Angle_PID.Out;
 }
 // -----------------------------------------舵机角度环-----------------------------------------------------
 
-// -----------------------------------------左后轮速度环-----------------------------------------------------
-uint16 LeftWheel_V = 0,RightWheel_V = 0;
-/*
-PID_t LeftWheel_PID =
+// -----------------------------------------速度环-----------------------------------------------------
+float LeftWheel_V = 0,RightWheel_V = 0;
+
+//外环角度环
+PID_t WheelAngle_PID = 
 {
-	250,					//目标值，由用户设定
+	GrayImage_Wide / 2,		//目标值，由用户设定
 	0,						//实际值，从传感器读取
 	0,						//输出值，作用于执行器
 	
@@ -203,20 +179,20 @@ PID_t LeftWheel_PID =
 	0,						//上次误差
 	0,						//误差积分
 	
-	5000,						//输出限幅的最大值
-	-5000,					//输出限幅的最小值
-
+	200,						//输出限幅的最大值
+	-200,					//输出限幅的最小值
 };
-*/
-PID_Inc LeftWheel_PID =
+
+//内环速度环
+PID_Inc Wheel_PID_Left =
 {		
 	0,		//目标值，由用户设定
 	0,		//实际值，从传感器读取
 	0,	
 	0,			//输出值，作用于执行器
 	
-	9.9,			//比例项权重
-	2.5,			//积分项权重
+	6.6,			//比例项权重
+	1.6,			//积分项权重
 	0,			//微分项权重
 	
 	0,		//本次误差
@@ -224,29 +200,18 @@ PID_Inc LeftWheel_PID =
 	0,		//前两次误差
 	
 	5000,		//输出限幅的最大值
-	0,		//输出限幅的最小值
+	50,		//输出限幅的最小值
 };
 
-void LeftWheel_PID_Process()
-{
-	LeftWheel_PID.Actual = Encoder_LeftCnt;
-	PID_Increase(&LeftWheel_PID);
-
-	Motor_SetDuty(PWM_L,LeftWheel_PID.Out);
-}
-
-// -----------------------------------------左后轮速度环-----------------------------------------------------
-
-// -----------------------------------------右后轮速度环-----------------------------------------------------
-PID_Inc RightWheel_PID =
+PID_Inc Wheel_PID_Right =
 {		
 	0,		//目标值，由用户设定
 	0,		//实际值，从传感器读取
 	0,	
 	0,			//输出值，作用于执行器
 	
-	9.9,			//比例项权重
-	2.5,			//积分项权重
+	6.6,			//比例项权重
+	1.6,			//积分项权重
 	0,			//微分项权重
 	
 	0,		//本次误差
@@ -254,15 +219,60 @@ PID_Inc RightWheel_PID =
 	0,		//前两次误差
 	
 	5000,		//输出限幅的最大值
-	0,		//输出限幅的最小值
+	50,		//输出限幅的最小值
 };
 
-void RightWheel_PID_Process()
-{
-	RightWheel_PID.Actual = Encoder_RightCnt;
-	PID_Increase(&RightWheel_PID);
+// #define BasicV			250
+float BasicV = 250;
 
-	Motor_SetDuty(PWM_R,RightWheel_PID.Out);
+void Wheel_PID_Process()
+{
+	static uint16 Now_AverageX = 47,Last0_AverageX = 47,Last1_AverageX = 47,Last2_AverageX = 47;
+
+	Now_AverageX = AverageX;
+	if (abs(Now_AverageX - Last0_AverageX) > 15)
+	{
+		Now_AverageX = Now_AverageX > Last0_AverageX ? (Last0_AverageX + 5) : (Last0_AverageX - 5);
+	}
+
+	//均值滤波
+	Now_AverageX = (Now_AverageX + Last0_AverageX + Last1_AverageX + Last2_AverageX) / 4;
+
+	//外环输出值
+	if (Now_AverageX <= 20)
+		WheelAngle_PID.Actual = 20;
+	else if (Now_AverageX >= 67)
+		WheelAngle_PID.Actual = 67;
+	else
+		WheelAngle_PID.Actual = Now_AverageX;
+	
+	Last2_AverageX = Last1_AverageX;
+	Last1_AverageX = Last0_AverageX;
+	Last0_AverageX = Now_AverageX;
+
+	if (WheelAngle_PID.Actual >= 54 || WheelAngle_PID.Actual <= 40)			//差不多为直线的时候不要抖动
+	{
+		PID_Pos(&WheelAngle_PID);
+		LeftWheel_V = BasicV - WheelAngle_PID.Out;
+		RightWheel_V = BasicV + WheelAngle_PID.Out;
+	}
+	else
+	{
+		LeftWheel_V = BasicV;
+		RightWheel_V = BasicV;
+	}
+
+	//左轮
+	Wheel_PID_Left.Target = LeftWheel_V;
+	Wheel_PID_Left.Actual = Encoder_LeftCnt;
+	PID_Increase(&Wheel_PID_Left);
+	Motor_SetDuty(PWM_L,Wheel_PID_Left.Out);
+
+	//右轮
+	Wheel_PID_Right.Target = RightWheel_V;
+	Wheel_PID_Right.Actual = Encoder_RightCnt;
+	PID_Increase(&Wheel_PID_Right);
+	Motor_SetDuty(PWM_R,Wheel_PID_Right.Out);
 }
 
-// -----------------------------------------右后轮速度环-----------------------------------------------------
+// -----------------------------------------速度环-----------------------------------------------------

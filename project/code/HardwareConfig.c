@@ -43,6 +43,7 @@ void TFT_ShowFPS()
     if (FPS_Flag)
     {
         tft180_show_uint16(65,87,FPS);
+        tft180_show_uint16(65,120,AverageX);
 		FPS = 0;
         FPS_Flag = 0;
     }
@@ -57,11 +58,11 @@ void TFT_ShowData()
         // tft180_show_float(0,108,Angle_PID.Error0,3,3);
         tft180_show_uint8(50,55,Circular_Dir);
         tft180_show_uint8(50,71,LineIsStraight(LeftLinePoint));
-        tft180_show_float(0,87,LeftWheel_PID.Kp,2,4);
-        tft180_show_float(0,103,LeftWheel_PID.Ki,2,4);
-        tft180_show_float(0,119,LeftWheel_PID.Kd,3,3);
+        tft180_show_float(0,87,Wheel_PID_Right.Kp,2,4);
+        tft180_show_float(0,103,Wheel_PID_Right.Ki,2,4);
+        tft180_show_float(0,119,Wheel_PID_Right.Kd,3,3);
         tft180_show_int16(0,135,Encoder_LeftCnt);
-        tft180_show_float(50,135,LeftWheel_PID.Target,4,0);
+        tft180_show_float(50,135,Wheel_PID_Right.Target,4,0);
 
         TIM0_ShowTFTData = 0;
     }
@@ -100,8 +101,7 @@ void pit_TIM0()
         encoder_clear_count(ENCODER_Right);
         TIM0_Count_Encoder = 0;
 
-        LeftWheel_PID_Process();
-        RightWheel_PID_Process();
+        Wheel_PID_Process();
     }
 }
 
